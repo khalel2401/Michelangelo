@@ -1,6 +1,6 @@
 import {useNavigate} from "react-router-dom";
 import { Component, useState } from 'react';
-import { inventarioManager } from "../components/inventarioManager.jsx";
+import { inventarioManager } from "../components/inventarioManager/inventarioManager.jsx";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";

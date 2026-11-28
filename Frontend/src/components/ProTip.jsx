@@ -12,7 +12,7 @@ function LightBulbIcon(props) {
 
 export default function ProTip() {
   let tip = 'ERROR';
-  switch (Math.floor(Math.random() * 15) + 1){ //genera un numero aleatorio para elegir entre distintos tips
+  switch (Math.floor(Math.random() * 16) + 1){ //genera un numero aleatorio para elegir entre distintos tips
     case 1:
       tip = 'Pone bien tu contraseña.';
       break;
@@ -57,6 +57,9 @@ export default function ProTip() {
       break;
     case 15:
       tip = 'Tomate tu tiempo.';
+      break;
+    case 16:
+      tip = 'Deberías Leer Lord Of The Mysteries';
       break;
     default:
       tip = 'ERROR DE RANDOM';
