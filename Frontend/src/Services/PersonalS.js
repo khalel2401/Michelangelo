@@ -8,6 +8,15 @@ function mensajeDeError(error, porDefecto) {
     return data?.message || data?.mensaje || data?.error || porDefecto;
 }
 
+function erroresDeCampos(error) {
+    const detalles = error.response?.data?.detalles;
+    if (!Array.isArray(detalles)) return {};
+
+    return Object.fromEntries(
+        detalles.map(({ campo, mensaje }) => [campo, mensaje]),
+    );
+}
+
 export async function getPersonales(){
     try {
         const response = await axios.get('/personas');
@@ -79,6 +88,7 @@ export async function crearPersonal(personalData){
             success: false,
             data: null,
             message: mensajeDeError(error, 'Error al crear Personal'),
+            fieldErrors: erroresDeCampos(error),
         };
     }
 }
@@ -98,6 +108,7 @@ export async function actualizarPersonal(id, personalData) {
             success: false,
             data: null,
             message: mensajeDeError(error, 'Error al actualizar Personal'),
+            fieldErrors: erroresDeCampos(error),
         };
     }
 }
