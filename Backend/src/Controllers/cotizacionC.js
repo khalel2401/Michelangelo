@@ -1,4 +1,5 @@
 import * as cotizacionService from "../Services/cotizacionS.js";
+import { procesarPagoCotizacion } from "../Services/pagoS.js";
 
 export const getCotizaciones = async (req, res) => {
   try {
@@ -61,5 +62,27 @@ export const eliminarCotizacion = async (req, res) => {
     res.status(200).json({ mensaje: "Cotización eliminada correctamente" });
   } catch (error) {
     res.status(500).json({ mensaje: "Error interno del servidor" });
+  }
+};
+
+export const pagoCotizacion = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const pago = await procesarPagoCotizacion({
+      cotizacionId: parseInt(id),
+      tarjetaId: parseInt(req.body.tarjetaId),
+      usuarioId: parseInt(req.body.usuarioId),
+      monto: req.body.monto,
+    });
+    res.status(201).json(pago);
+  } catch (error) {
+    const mensajes = {
+      TARJETA_INVALIDA: [400, "Tarjeta inválida"],
+      COTIZACION_NO_ENCONTRADA: [404, "Cotización no encontrada"],
+      COTIZACION_NO_PAGABLE: [409, "La cotización no se puede pagar"],
+      MONTO_INVALIDO: [400, "Monto inválido"],
+    };
+    const [status, mensaje] = mensajes[error.message] ?? [500, "Error interno del servidor"];
+    res.status(status).json({ mensaje });
   }
 };
