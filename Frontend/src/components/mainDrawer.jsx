@@ -33,6 +33,7 @@ import DarkModeIcon from '@mui/icons-material/DarkMode';
 import LightModeIcon from '@mui/icons-material/LightMode';
 import EventIcon from '@mui/icons-material/Event';
 import LogoutIcon from '@mui/icons-material/Logout';
+import MiscellaneousServicesIcon from '@mui/icons-material/MiscellaneousServices';
 //
 
 
@@ -166,6 +167,7 @@ export default function MiniDrawer({ role, onLogout }) {
     { text: 'Inventario', route: '/inventario', icon: <InventoryIcon /> },
     { text: 'Personal', route: '/personal', icon: <PersonIcon /> },
     { text: 'Cotizaciones', route: '/cotizaciones', icon: <PointOfSaleIcon /> },
+    { text: 'Servicios', route: '/servicios', icon: <MiscellaneousServicesIcon /> },
     { text: 'Vehículos', route: '/vehiculos', icon: <DirectionsCarIcon /> },
   ];
   const tooltipSlotProps = {
@@ -242,17 +244,13 @@ export default function MiniDrawer({ role, onLogout }) {
             NES eventos
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
-          <Tooltip title="Cerrar sesión" slotProps={tooltipSlotProps}>
-            <span>
-              <IconButton
-                color="inherit"
-                aria-label="Cerrar sesión"
-                onClick={handleLogout}
-              >
+          {onLogout && (
+            <Tooltip title="Cerrar sesión">
+              <IconButton color="inherit" aria-label="Cerrar sesión" onClick={onLogout}>
                 <LogoutIcon />
               </IconButton>
-            </span>
-          </Tooltip>
+            </Tooltip>
+          )}
         </Toolbar>
       </AppBar>
       <Drawer
