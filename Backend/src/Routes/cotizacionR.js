@@ -11,8 +11,10 @@ import {
   updateCotizacionSchema,
 } from "../Schemas/cotizacionSch.js";
 import { validateSchema } from "../Middlewares/validarM.js";
+import { verificarAuth } from "../Middlewares/authM.js";
 
 const router = Router();
+router.use(verificarAuth);
 
 router.get("/cotizaciones", getCotizaciones);
 router.get("/cotizaciones/:id", getCotizacionPorId);

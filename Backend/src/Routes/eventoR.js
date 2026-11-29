@@ -11,8 +11,10 @@ import {
   updateEventoSchema,
 } from "../Schemas/eventoSch.js";
 import { validateSchema } from "../Middlewares/validarM.js";
+import { verificarAuth } from "../Middlewares/authM.js";
 
 const router = Router();
+router.use(verificarAuth);
 
 router.get("/eventos", getEventos);
 router.get("/eventos/:id", getEventoPorId);

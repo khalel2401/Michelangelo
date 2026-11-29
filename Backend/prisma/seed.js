@@ -137,6 +137,7 @@ async function main() {
                 data: {
                     localId: locales[index].id,
                     cantidadPersonas: faker.number.int({ min: 20, max: 300 }),
+                    fecha: faker.date.future(),
                     valorTotal: valorTotal,
                     abono: faker.number.int({ min: Math.ceil(valorTotal * 0.5), max: valorTotal }),
                     estado: faker.helpers.arrayElement(['pendiente', 'aprobada', 'finalizada']),
@@ -161,7 +162,6 @@ async function main() {
             prisma.evento.create({
                 data: {
                     nombre: `Evento ${faker.company.buzzPhrase()}`,
-                    fecha: faker.date.future(),
                     cotizacionId: cotizaciones[index].id,
                 },
             })
@@ -235,6 +235,7 @@ async function main() {
         data: {
             localId: localEjemplo.id,
             cantidadPersonas: 50,
+            fecha: new Date('2026-01-15T18:00:00.000Z'),
             valorTotal: 500000,
             abono: 250000,
             estado: 'aprobada',
@@ -251,7 +252,6 @@ async function main() {
     const eventoEjemplo = await prisma.evento.create({
         data: {
             nombre: 'Evento de ejemplo',
-            fecha: new Date('2026-01-15T18:00:00.000Z'),
             cotizacionId: cotizacionEjemplo.id,
         },
     });

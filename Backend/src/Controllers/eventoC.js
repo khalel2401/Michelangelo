@@ -2,7 +2,12 @@ import * as eventoService from "../Services/eventoS.js";
 
 export const getEventos = async (req, res) => {
   try {
-    const eventos = await eventoService.obtenerEventos();
+    const { id, rol } = req.usuario;
+    const eventos =
+      rol === "cliente"
+        ? await eventoService.obtenerEventosPorUsuario(id)
+        : await eventoService.obtenerEventos();
+
     res.status(200).json(eventos);
   } catch (error) {
     res.status(500).json({ mensaje: "Error interno del servidor", message: error.message });
@@ -14,6 +19,9 @@ export const getEventoPorId = async (req, res) => {
     const evento = await eventoService.obtenerEventoPorId(req.params.id);
     if (!evento) {
       return res.status(404).json({ mensaje: "Evento no encontrado" });
+    }
+    if (req.usuario.rol === "cliente" && evento.cotizacion?.usuarioId !== req.usuario.id) {
+      return res.status(403).json({ mensaje: "No tienes permiso para ver este evento" });
     }
     res.status(200).json(evento);
   } catch (error) {

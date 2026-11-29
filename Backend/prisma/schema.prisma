@@ -45,6 +45,7 @@ model Local {
 model Cotizacion {
   id               Int      @id @default(autoincrement())
   cantidadPersonas Int
+  fecha        DateTime
   valorTotal       Float
   abono            Float
   estado           String   @default("pendiente")
@@ -54,6 +55,9 @@ model Cotizacion {
   localId Int?
   local   Local? @relation(fields: [localId], references: [id])
 
+
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
   cotizacionesServicios CotizacionServicio[]
   cotizacionesArticulos CotizacionArticulo[]
   
@@ -88,7 +92,6 @@ model CotizacionArticulo {
 model Evento {
   id           Int        @id @default(autoincrement())
   nombre       String     @db.VarChar(100)
-  fecha        DateTime
   cotizacionId Int        @unique
   cotizacion   Cotizacion @relation(fields: [cotizacionId], references: [id])
 
@@ -119,6 +122,7 @@ model Usuario {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  cotizaciones          Cotizacion[]
   valoracionesHechas    Valoracion[] @relation("ValoracionAutor")
   valoracionesRecibidas Valoracion[] @relation("ValoracionTrabajador")
 

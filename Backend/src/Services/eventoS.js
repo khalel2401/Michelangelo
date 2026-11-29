@@ -27,6 +27,24 @@ export const obtenerEventoPorId = async (id) => {
   });
 };
 
+export const obtenerEventosPorUsuario = async (usuarioId) => {
+  return await prisma.evento.findMany({
+    where: {
+      cotizacion: {
+        usuarioId: parseInt(usuarioId),
+      },
+    },
+    include: {
+      cotizacion: {
+        include: {
+          local: true,
+        },
+      },
+      contrataciones: true,
+    },
+  });
+};
+
 export const crearEvento = async (eventoData) => {
   const cotizacion = await prisma.cotizacion.findUnique({
     where: { id: parseInt(eventoData.cotizacionId) },
@@ -42,7 +60,6 @@ export const crearEvento = async (eventoData) => {
   return await prisma.evento.create({
     data: {
       nombre: eventoData.nombre,
-      fecha: new Date(eventoData.fecha),
       cotizacionId: parseInt(eventoData.cotizacionId),
     },
     include: {
@@ -57,10 +74,8 @@ export const crearEvento = async (eventoData) => {
 
 export const actualizarEvento = async (id, eventoData) => {
   const dataToUpdate = { ...eventoData };
+  delete dataToUpdate.fecha;
 
-  if (dataToUpdate.fecha) {
-    dataToUpdate.fecha = new Date(dataToUpdate.fecha);
-  }
   if (dataToUpdate.cotizacionId) {
     dataToUpdate.cotizacionId = parseInt(dataToUpdate.cotizacionId);
   }
