@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Collapse from "@mui/material/Collapse";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
@@ -15,7 +20,7 @@ import TableRow from "@mui/material/TableRow";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import TextField from "@mui/material/TextField";
-import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
 import Typography from "@mui/material/Typography";
 import {
   actualizarPersonal,
@@ -24,11 +29,10 @@ import {
   getPersonales,
 } from "../Services/PersonalS.js";
 import {
-  crearAsignacionPersonal,
-  eliminarAsignacionPersonal,
   getContrataciones,
   getEventosParaAsignacion,
 } from "../Services/contratacionS.js";
+import ContratacionesManager from "./ContratacionesManager.jsx";
 
 const personaVacia = {
   nombre: "",
@@ -52,6 +56,11 @@ const fechaActualLocal = () => {
 
 const obtenerDiaEvento = (evento) => String(evento?.fecha ?? "").slice(0, 10);
 
+const eventoYaSucedio = (evento) => {
+  const diaEvento = obtenerDiaEvento(evento);
+  return Boolean(diaEvento) && diaEvento < fechaActualLocal();
+};
+
 const obtenerEventoDeAsignacion = (asignacion, eventos) =>
   asignacion.evento ||
   eventos.find(
@@ -59,6 +68,14 @@ const obtenerEventoDeAsignacion = (asignacion, eventos) =>
       String(evento.id) ===
       String(asignacion.id_evento ?? asignacion.evento?.id),
   );
+
+const formatearFecha = (fecha) => {
+  if (!fecha) return "—";
+  const fechaLocal = new Date(`${String(fecha).slice(0, 10)}T00:00:00`);
+  return Number.isNaN(fechaLocal.getTime())
+    ? fecha
+    : new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" }).format(fechaLocal);
+};
 
 export default function PersonalManager() {
   const [personas, setPersonas] = useState([]);
@@ -79,15 +96,8 @@ export default function PersonalManager() {
   const [asignaciones, setAsignaciones] = useState([]);
   const [cargandoAsignaciones, setCargandoAsignaciones] = useState(true);
   const [errorAsignaciones, setErrorAsignaciones] = useState(null);
-  const [errorFormularioAsignacion, setErrorFormularioAsignacion] = useState(null);
-  const [asignacion, setAsignacion] = useState({
-    idPersonal: "",
-    idEvento: "",
-    fechaContratacion: fechaActualLocal(),
-    salario: "",
-  });
-  const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
-  const [eliminandoAsignacionId, setEliminandoAsignacionId] = useState(null);
+  const [personaHistorial, setPersonaHistorial] = useState(null);
+  const [personaEventosAsignados, setPersonaEventosAsignados] = useState(null);
 
   useEffect(() => {
     cargarPersonal();
@@ -237,95 +247,9 @@ export default function PersonalManager() {
     setEliminandoId(null);
   };
 
-  const cambiarAsignacion = (event) => {
-    const { name, value } = event.target;
-    setAsignacion((actual) => ({ ...actual, [name]: value }));
-    setErrorFormularioAsignacion(null);
-  };
-
-  const guardarAsignacion = async (event) => {
-    event.preventDefault();
-    setGuardandoAsignacion(true);
-    setErrorFormularioAsignacion(null);
-
-    const yaAsignado = asignaciones.some(
-      (item) =>
-        String(item.id_personal ?? item.personal?.id) === asignacion.idPersonal &&
-        String(item.id_evento ?? item.evento?.id) === asignacion.idEvento,
-    );
-    const eventoSeleccionado = eventos.find(
-      (evento) => String(evento.id) === asignacion.idEvento,
-    );
-    const asignadoEseDia = asignaciones.some((item) => {
-      if (String(item.id_personal ?? item.personal?.id) !== asignacion.idPersonal) {
-        return false;
-      }
-
-      const eventoAsignado = obtenerEventoDeAsignacion(item, eventos);
-      return obtenerDiaEvento(eventoAsignado) === obtenerDiaEvento(eventoSeleccionado);
-    });
-    if (yaAsignado || asignadoEseDia) {
-      setErrorFormularioAsignacion(
-        yaAsignado
-          ? "Este personal ya está asignado a ese evento."
-          : "Este personal ya tiene una asignación para un evento en ese día.",
-      );
-      setGuardandoAsignacion(false);
-      return;
-    }
-
-    const datos = {
-      idPersonal: Number(asignacion.idPersonal),
-      idEvento: Number(asignacion.idEvento),
-      salario: Number(asignacion.salario),
-      ...(asignacion.fechaContratacion
-        ? { fechaContratacion: asignacion.fechaContratacion }
-        : {}),
-    };
-
-    const resultado = await crearAsignacionPersonal(datos);
-    if (resultado.success) {
-      setAsignaciones((actuales) => [...actuales, resultado.data]);
-      setAsignacion({
-        idPersonal: "",
-        idEvento: "",
-        fechaContratacion: fechaActualLocal(),
-        salario: "",
-      });
-    } else {
-      setErrorFormularioAsignacion(
-        resultado.message || "No se pudo asignar el personal al evento",
-      );
-    }
-    setGuardandoAsignacion(false);
-  };
-
-  const quitarAsignacion = async (item) => {
-    if (
-      !window.confirm(
-        `¿Quieres quitar a ${item.personal?.nombre || "este personal"} del evento "${item.evento?.nombre || item.evento?.local || "seleccionado"}"?`,
-      )
-    ) {
-      return;
-    }
-
-    setEliminandoAsignacionId(item.id);
-    const resultado = await eliminarAsignacionPersonal(item.id);
-    if (resultado.success) {
-      setAsignaciones((actuales) => actuales.filter((asignacionActual) => asignacionActual.id !== item.id));
-    } else {
-      setErrorAsignaciones(resultado.message || "No se pudo quitar la asignación");
-    }
-    setEliminandoAsignacionId(null);
-  };
-
-  const formatearFecha = (fecha) => {
-    if (!fecha) return "—";
-    const fechaLocal = new Date(`${String(fecha).slice(0, 10)}T00:00:00`);
-    return Number.isNaN(fechaLocal.getTime())
-      ? fecha
-      : new Intl.DateTimeFormat("es-CL", { dateStyle: "medium" }).format(fechaLocal);
-  };
+  const asignacionesActivas = asignaciones.filter(
+    (item) => !eventoYaSucedio(obtenerEventoDeAsignacion(item, eventos)),
+  );
 
   const campo = (name, label, required = true, extra = {}) => (
     <TextField
@@ -346,7 +270,7 @@ export default function PersonalManager() {
     const coincideNombre = (persona.nombre ?? "")
       .toLocaleLowerCase("es")
       .includes(busquedaPersonal.trim().toLocaleLowerCase("es"));
-    const estaAsignado = asignaciones.some(
+    const estaAsignado = asignacionesActivas.some(
       (item) => String(item.id_personal ?? item.personal?.id) === String(persona.id),
     );
     const coincideAsignacion =
@@ -358,6 +282,32 @@ export default function PersonalManager() {
 
     return coincideNombre && coincideAsignacion;
   });
+
+  const asignacionesFinalizadas = personaHistorial
+    ? asignaciones
+        .filter(
+          (item) =>
+            String(item.id_personal ?? item.personal?.id) === String(personaHistorial.id),
+        )
+        .map((item) => ({
+          id: item.id,
+          evento: obtenerEventoDeAsignacion(item, eventos),
+        }))
+        .filter(({ evento }) => eventoYaSucedio(evento))
+    : [];
+
+  const eventosParticipados = personaEventosAsignados
+    ? asignacionesActivas
+        .filter(
+          (item) =>
+            String(item.id_personal ?? item.personal?.id) ===
+            String(personaEventosAsignados.id),
+        )
+        .map((item) => ({
+          id: item.id,
+          evento: obtenerEventoDeAsignacion(item, eventos),
+        }))
+    : [];
 
   const formularioPersona = (modo) => (
     <Box component="form" noValidate onSubmit={guardarPersona} sx={{ display: "grid", gap: 1.5 }}>
@@ -435,7 +385,7 @@ export default function PersonalManager() {
                     onClick={() => setMostrarFiltros((actual) => !actual)}
                     color={mostrarFiltros || busquedaPersonal || filtroAsignacion !== "todos" ? "primary" : "default"}
                   >
-                    <FilterListIcon />
+                    <SearchIcon />
                   </IconButton>
                 </Box>
                 <Collapse in={mostrarFiltros}>
@@ -483,9 +433,14 @@ export default function PersonalManager() {
                     <TableBody>
                       {personasFiltradas.map((persona) => {
                         const editando = personaEditandoId === persona.id;
-                        const asignacionesPersona = asignaciones.filter(
+                        const asignacionesPersona = asignacionesActivas.filter(
                           (item) =>
                             String(item.id_personal ?? item.personal?.id) === String(persona.id),
+                        );
+                        const tieneHistorial = asignaciones.some(
+                          (item) =>
+                            String(item.id_personal ?? item.personal?.id) === String(persona.id) &&
+                            eventoYaSucedio(obtenerEventoDeAsignacion(item, eventos)),
                         );
                         return (
                           <TableRow key={persona.id} hover>
@@ -505,23 +460,39 @@ export default function PersonalManager() {
                                     : errorAsignaciones
                                       ? "No disponible"
                                       : asignacionesPersona.length === 0
-                                        ? "Sin asignación"
-                                        : asignacionesPersona.map((item) => {
-                                          const evento = item.evento || eventos.find(
-                                            (actual) =>
-                                              String(actual.id) ===
-                                              String(item.id_evento ?? item.evento?.id),
-                                          );
-                                          return (
-                                            <Typography key={item.id} variant="body2">
-                                              {evento?.nombre || evento?.local || "Evento no disponible"}
-                                              {evento?.fecha && ` · ${formatearFecha(evento.fecha)}`}
-                                            </Typography>
-                                          );
-                                        })}
+                                        ? (
+                                          <Chip
+                                            label="Sin asignación"
+                                            color="default"
+                                            size="small"
+                                          />
+                                        )
+                                        : (
+                                          <Button
+                                            size="small"
+                                            variant="outlined"
+                                            color="success"
+                                            aria-label={`Ver eventos de ${persona.nombre} ${persona.apellido}`}
+                                            onClick={() => setPersonaEventosAsignados(persona)}
+                                          >
+                                            En evento
+                                          </Button>
+                                        )}
                                 </TableCell>
                                 <TableCell align="right">
                                   <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      disabled={
+                                        !cargandoAsignaciones &&
+                                        !errorAsignaciones &&
+                                        !tieneHistorial
+                                      }
+                                      onClick={() => setPersonaHistorial(persona)}
+                                    >
+                                      Historial
+                                    </Button>
                                     <Button size="small" variant="outlined" onClick={() => iniciarEdicion(persona)}>
                                       Editar
                                     </Button>
@@ -550,172 +521,85 @@ export default function PersonalManager() {
         </>
       )}
 
-      {pestana === 1 && (
-        <Box sx={{ display: "grid", gap: 2 }}>
-          {errorAsignaciones && (
-            <Alert
-              severity="error"
-              action={<Button color="inherit" size="small" onClick={cargarAsignaciones}>Reintentar</Button>}
-            >
-              {errorAsignaciones}
-            </Alert>
-          )}
-          <Paper
-            component="form"
-            variant="outlined"
-            onSubmit={guardarAsignacion}
-            sx={{ p: 2.5, borderRadius: 2 }}
-          >
-            <Typography variant="h6" component="h3" gutterBottom>
-              Asignar personal a un evento
-            </Typography>
-            {errorFormularioAsignacion && (
-              <Alert severity="error" sx={{ mb: 2 }}>{errorFormularioAsignacion}</Alert>
-            )}
-            {(personas.length === 0 || eventos.length === 0) && !cargandoAsignaciones && !errorAsignaciones && (
-              <Alert severity="info" sx={{ mb: 2 }}>
-                Para crear una asignación, primero registra personal y al menos un evento.
-              </Alert>
-            )}
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" }, gap: 1.5 }}>
-              <TextField
-                select
-                label="Personal"
-                name="idPersonal"
-                value={asignacion.idPersonal}
-                onChange={cambiarAsignacion}
-                required
-                size="small"
-                disabled={personas.length === 0}
-              >
-                {personas.map((persona) => (
-                  <MenuItem key={persona.id} value={String(persona.id)}>
-                    {persona.nombre} {persona.apellido}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                select
-                label="Evento"
-                name="idEvento"
-                value={asignacion.idEvento}
-                onChange={cambiarAsignacion}
-                required
-                size="small"
-                disabled={eventos.length === 0}
-              >
-                {eventos.map((evento) => {
-                  const duplicado = asignaciones.some(
-                    (item) =>
-                      String(item.id_personal ?? item.personal?.id) === asignacion.idPersonal &&
-                      String(item.id_evento ?? item.evento?.id) === String(evento.id),
-                  );
-                  const asignadoEseDia = Boolean(asignacion.idPersonal) && asignaciones.some((item) => {
-                    if (String(item.id_personal ?? item.personal?.id) !== asignacion.idPersonal) {
-                      return false;
-                    }
+      <Box sx={{ display: pestana === 1 ? "block" : "none" }}>
+        <ContratacionesManager
+          personas={personas}
+          eventos={eventos}
+          asignaciones={asignaciones}
+          setAsignaciones={setAsignaciones}
+          cargandoAsignaciones={cargandoAsignaciones}
+          errorAsignaciones={errorAsignaciones}
+          setErrorAsignaciones={setErrorAsignaciones}
+          cargarAsignaciones={cargarAsignaciones}
+        />
+      </Box>
 
-                    const eventoAsignado = obtenerEventoDeAsignacion(item, eventos);
-                    return obtenerDiaEvento(eventoAsignado) === obtenerDiaEvento(evento);
-                  });
-                  const bloqueado = duplicado || asignadoEseDia;
-                  return (
-                    <MenuItem key={evento.id} value={String(evento.id)} disabled={bloqueado}>
-                      {evento.nombre || evento.local || `Evento ${evento.id}`} · {formatearFecha(evento.fecha)}{duplicado ? " (ya asignado)" : asignadoEseDia ? " (ya tiene evento ese día)" : ""}
-                    </MenuItem>
-                  );
-                })}
-              </TextField>
-              <TextField
-                label="Fecha de asignación"
-                name="fechaContratacion"
-                type="date"
-                value={asignacion.fechaContratacion}
-                onChange={cambiarAsignacion}
-                required
-                size="small"
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <TextField
-                label="Salario"
-                name="salario"
-                type="number"
-                value={asignacion.salario}
-                onChange={cambiarAsignacion}
-                required
-                size="small"
-                slotProps={{ htmlInput: { min: 0, step: 1 } }}
-              />
-            </Box>
-            <Button
-              type="submit"
-              variant="contained"
-              sx={{ mt: 1.5 }}
-              disabled={
-                guardandoAsignacion ||
-                cargandoAsignaciones ||
-                personas.length === 0 ||
-                eventos.length === 0
-              }
-            >
-              {guardandoAsignacion ? "Asignando..." : "Asignar a evento"}
-            </Button>
-          </Paper>
-
+      <Dialog
+        open={Boolean(personaHistorial)}
+        onClose={() => setPersonaHistorial(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          Historial de {personaHistorial?.nombre} {personaHistorial?.apellido}
+        </DialogTitle>
+        <DialogContent dividers>
           {cargandoAsignaciones ? (
-            <Typography role="status">Cargando asignaciones...</Typography>
-          ) : !errorAsignaciones && asignaciones.length === 0 ? (
-            <Paper variant="outlined" sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
-              <Typography>Aún no hay personal asignado a eventos.</Typography>
-            </Paper>
-          ) : !errorAsignaciones && (
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, overflowX: "auto" }}>
-              <Table aria-label="Asignaciones de personal a eventos">
-                <TableHead>
-                  <TableRow>
-                    <TableCell><strong>Personal</strong></TableCell>
-                    <TableCell><strong>Evento</strong></TableCell>
-                    <TableCell><strong>Fecha del evento</strong></TableCell>
-                    <TableCell><strong>Fecha de asignación</strong></TableCell>
-                    <TableCell align="right"><strong>Salario</strong></TableCell>
-                    <TableCell align="right"><strong>Acciones</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {asignaciones.map((item) => {
-                    const persona = item.personal || personas.find(
-                      (actual) => String(actual.id) === String(item.id_personal),
-                    );
-                    const evento = item.evento || eventos.find(
-                      (actual) => String(actual.id) === String(item.id_evento),
-                    );
-                    return (
-                      <TableRow key={item.id} hover>
-                        <TableCell>{persona ? `${persona.nombre} ${persona.apellido}` : "Personal no disponible"}</TableCell>
-                        <TableCell>{evento?.local || "Evento no disponible"}</TableCell>
-                        <TableCell>{formatearFecha(evento?.fecha)}</TableCell>
-                        <TableCell>{formatearFecha(item.fecha)}</TableCell>
-                        <TableCell align="right">{item.salario ?? "—"}</TableCell>
-                        <TableCell align="right">
-                          <Button
-                            size="small"
-                            color="error"
-                            variant="outlined"
-                            onClick={() => quitarAsignacion(item)}
-                            disabled={eliminandoAsignacionId === item.id}
-                          >
-                            {eliminandoAsignacionId === item.id ? "Quitando..." : "Quitar"}
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            <Typography role="status">Cargando eventos...</Typography>
+          ) : errorAsignaciones ? (
+            <Alert severity="error">{errorAsignaciones}</Alert>
+          ) : asignacionesFinalizadas.length === 0 ? (
+            <Typography>No ha participado previamente en ningún evento finalizado.</Typography>
+          ) : (
+            <Box component="ul" sx={{ m: 0, pl: 3 }}>
+              {asignacionesFinalizadas.map(({ id, evento }) => (
+                <li key={id}>
+                  <Typography>
+                    {evento.nombre || evento.local || `Evento ${evento.id}`} · {formatearFecha(evento.fecha)}
+                  </Typography>
+                </li>
+              ))}
+            </Box>
           )}
-        </Box>
-      )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPersonaHistorial(null)}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(personaEventosAsignados)}
+        onClose={() => setPersonaEventosAsignados(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          Eventos de {personaEventosAsignados?.nombre} {personaEventosAsignados?.apellido}
+        </DialogTitle>
+        <DialogContent dividers>
+          {cargandoAsignaciones ? (
+            <Typography role="status">Cargando eventos...</Typography>
+          ) : errorAsignaciones ? (
+            <Alert severity="error">{errorAsignaciones}</Alert>
+          ) : eventosParticipados.length === 0 ? (
+            <Typography>No hay eventos asignados a esta persona.</Typography>
+          ) : (
+            <Box component="ul" sx={{ m: 0, pl: 3 }}>
+              {eventosParticipados.map(({ id, evento }) => (
+                <li key={id}>
+                  <Typography>
+                    {evento?.nombre || evento?.local || "Evento no disponible"}
+                    {evento?.fecha && ` · ${formatearFecha(evento.fecha)}`}
+                  </Typography>
+                </li>
+              ))}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPersonaEventosAsignados(null)}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
