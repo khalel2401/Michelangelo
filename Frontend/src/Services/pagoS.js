@@ -42,3 +42,20 @@ export const obtenerPagos = async () => {
     };
   }
 };
+
+export const obtenerPagosPorCotizacion = async (cotizacionId) => {
+  try {
+    const response = await axios.get(`/pagos/cotizacion/${cotizacionId}`);
+    return {
+      success: true,
+      data: response.data?.data ?? response.data,
+      message: response.data?.message || "Pagos de cotización obtenidos",
+    };
+  } catch (error) {
+    return {
+      success: false,
+      data: null,
+      message: error.response?.data?.message || "Error al obtener pagos de cotización",
+    };
+  }
+};
