@@ -5,7 +5,7 @@ export const cotizacionSchema = z.object({
   cantidadPersonas: z.number().int().positive(),
   valorTotal: z.number(),
   abono: z.number(),
-  estado: z.string().optional().default("pendiente"),
+  estado: z.enum(["pendiente", "pagada", "cancelada"]).optional().default("pendiente"),
 });
 
 export const updateCotizacionSchema = cotizacionSchema.partial();

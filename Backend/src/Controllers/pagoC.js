@@ -1,24 +1,57 @@
 import {
+  obtenerTarjetaUsuario,
+  obtenerCotizacionPorId,
   procesarPagoCotizacion,
   listarPagosUsuario
 } from "../Services/pagoS.js";
+
+export const validarYProcesarPago = async ({
+  cotizacionId,
+  tarjetaId,
+  usuarioId,
+  monto,
+}) => {
+  const tarjeta = await obtenerTarjetaUsuario(tarjetaId, usuarioId);
+  if (!tarjeta) {
+    throw new Error("TARJETA_INVALIDA");
+  }
+
+  const cotizacion = await obtenerCotizacionPorId(cotizacionId);
+  if (!cotizacion) {
+    throw new Error("COTIZACION_NO_ENCONTRADA");
+  }
+
+  if (cotizacion.estado !== "pendiente") {
+    throw new Error("COTIZACION_NO_PAGABLE");
+  }
+
+  const montoPago = monto === undefined ? cotizacion.abono : monto;
+  if (!Number.isInteger(montoPago) || montoPago <= 0) {
+    throw new Error("MONTO_INVALIDO");
+  }
+
+  const pago = await procesarPagoCotizacion({
+    cotizacionId: cotizacion.id,
+    tarjetaId: tarjeta.id,
+    monto: montoPago,
+  });
+
+  if (!pago) {
+    throw new Error("COTIZACION_NO_PAGABLE");
+  }
+
+  return pago;
+};
 
 export const pagarCotizacion = async (req, res) => {
   try {
     const { cotizacionId, tarjetaId, monto } = req.body;
 
-    if (!cotizacionId || !tarjetaId) {
-      return res.status(400).json({
-        success: false,
-        message: "Se requiere cotizacionId y tarjetaId"
-      });
-    }
-
-    const resultado = await procesarPagoCotizacion({
-      cotizacionId: Number(cotizacionId),
-      tarjetaId: Number(tarjetaId),
+    const resultado = await validarYProcesarPago({
+      cotizacionId,
+      tarjetaId,
       usuarioId: req.usuario.id,
-      monto: monto === undefined ? undefined : Number(monto)
+      monto,
     });
 
     return res.status(200).json({
