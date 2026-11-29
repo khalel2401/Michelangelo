@@ -30,7 +30,6 @@ import { getArticulos } from "../Services/inventarioS.js";
 const formVacio = {
   fecha: "",
   cantidadPersonas: "",
-  abono: "",
   localId: "",
   serviciosIds: [],
   articulosIds: [],
@@ -134,7 +133,6 @@ export function cotizacionManager(){
     setFormData({
       fecha: cotizacion.fecha ? new Date(cotizacion.fecha).toISOString().split("T")[0] : "",
       cantidadPersonas: cotizacion.cantidadPersonas || "",
-      abono: cotizacion.abono || 0,
       localId: cotizacion.localId || "",
       serviciosIds: sIds,
       articulosIds: aIds,
@@ -161,7 +159,7 @@ export function cotizacionManager(){
       localId: Number(formData.localId),
       cantidadPersonas: Number(formData.cantidadPersonas),
       valorTotal: calcularTotal(), 
-      abono: Number(formData.abono),
+      ...(editandoId ? {} : { abono: 0 }),
     };
 
     try {
@@ -347,17 +345,6 @@ export function cotizacionManager(){
           size="small"
         />
 
-        <TextField
-          label="Abono"
-          name="abono"
-          type="number"
-          inputProps={{ min: 0, step: "any" }}
-          value={formData.abono}
-          onChange={handleChange}
-          required
-          size="small"
-        />
-        
         {/* Total bloqueado con cálculo automático */}
         <TextField
           label="Valor total (Calculado automático)"

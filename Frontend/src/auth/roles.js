@@ -6,6 +6,7 @@ export const ADMIN_ROUTES = [
   '/eventos',
   '/cotizaciones',
   '/mis-cotizaciones',
+  '/aprobar-pagos',
   '/inventario',
   '/vehiculos',
   '/servicios',

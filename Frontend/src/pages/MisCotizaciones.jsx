@@ -2,11 +2,15 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Stack from "@mui/material/Stack";
+import Paper from "@mui/material/Paper";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
 
@@ -26,6 +30,14 @@ const botonConBrillo = (theme) => ({
     transform: "translateY(-3px)",
   },
 });
+
+const formatearFecha = (fecha) => {
+  if (!fecha) return "—";
+  const date = new Date(fecha);
+  return Number.isNaN(date.getTime())
+    ? fecha
+    : new Intl.DateTimeFormat("es-CL", { timeZone: "UTC" }).format(date);
+};
 
 export default function MisCotizaciones() {
   const [cotizaciones, setCotizaciones] = useState([]);
@@ -72,7 +84,11 @@ export default function MisCotizaciones() {
     setCotizaciones((actuales) =>
       actuales.map((cotizacion) =>
         cotizacion.id === pago.cotizacion?.id
-          ? { ...cotizacion, estado: pago.cotizacion.estado }
+          ? {
+              ...cotizacion,
+              estado: pago.cotizacion.estado,
+              abono: pago.cotizacion.abono,
+            }
           : cotizacion
       )
     );
@@ -102,61 +118,106 @@ export default function MisCotizaciones() {
       {cotizaciones.length === 0 ? (
         <Alert severity="info">No hay cotizaciones disponibles.</Alert>
       ) : (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0, 1fr))",
-              lg: "repeat(3, minmax(0, 1fr))",
-            },
-            gap: 2,
-          }}
-        >
-          {cotizaciones.map((cotizacion) => {
-            const pagada = cotizacion.estado !== "pendiente";
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, overflowX: "auto" }}>
+          <Table aria-label="Tabla de mis cotizaciones">
+            <TableHead>
+              <TableRow>
+                <TableCell><strong>ID</strong></TableCell>
+                <TableCell><strong>Local</strong></TableCell>
+                <TableCell><strong>Extras (Serv./Art.)</strong></TableCell>
+                <TableCell align="center"><strong>Personas</strong></TableCell>
+                <TableCell align="right"><strong>Total / Abono</strong></TableCell>
+                <TableCell align="center"><strong>Fecha</strong></TableCell>
+                <TableCell align="center"><strong>Estado</strong></TableCell>
+                <TableCell><strong>Observación</strong></TableCell>
+                <TableCell align="right"><strong>Acciones</strong></TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {cotizaciones.map((cotizacion) => {
+                const estado = cotizacion.estado || "pendiente";
+                const puedePagar = ["pendiente", "rechazado"].includes(estado);
+                const nombresServicios = cotizacion.cotizacionesServicios
+                  ?.map((item) => item.servicio?.nombre)
+                  .filter(Boolean)
+                  .join(", ");
+                const nombresArticulos = cotizacion.cotizacionesArticulos
+                  ?.map((item) => item.articulo?.nombre)
+                  .filter(Boolean)
+                  .join(", ");
 
-            return (
-              <Card key={cotizacion.id} variant="outlined">
-                <CardContent>
-                  <Stack spacing={1.5}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Typography variant="h6">Cotización #{cotizacion.id}</Typography>
+                return (
+                  <TableRow key={cotizacion.id} hover>
+                    <TableCell>#{cotizacion.id}</TableCell>
+                    <TableCell>{cotizacion.local?.nombre || "Sin asignar"}</TableCell>
+                    <TableCell sx={{ maxWidth: 200 }}>
+                      <Typography variant="body2" noWrap>
+                        <Box component="span" sx={{ fontWeight: "bold", color: "primary.main" }}>S:</Box>{" "}
+                        {nombresServicios || "—"}
+                      </Typography>
+                      <Typography variant="body2" noWrap>
+                        <Box component="span" sx={{ fontWeight: "bold", color: "secondary.main" }}>A:</Box>{" "}
+                        {nombresArticulos || "—"}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="center">{cotizacion.cantidadPersonas}</TableCell>
+                    <TableCell align="right">
+                      Total: ${Number(cotizacion.valorTotal).toLocaleString("es-CL")}
+                      <br />
+                      <Typography variant="caption" color="text.secondary">
+                        Abono: ${Number(cotizacion.abono).toLocaleString("es-CL")}
+                      </Typography>
+                    </TableCell>
+                    <TableCell align="center">
+                      {formatearFecha(cotizacion.fecha || cotizacion.createdAt)}
+                    </TableCell>
+                    <TableCell align="center">
                       <Chip
-                        label={cotizacion.estado || "pendiente"}
-                        color={pagada ? "success" : "warning"}
+                        label={estado}
+                        color={
+                          estado === "rechazado"
+                            ? "error"
+                            : estado === "pendiente"
+                              ? "warning"
+                              : "success"
+                        }
                         size="small"
                         sx={{ textTransform: "capitalize" }}
                       />
-                    </Stack>
-
-                    <Typography>
-                      <strong>Personas:</strong> {cotizacion.cantidadPersonas}
-                    </Typography>
-                    <Typography>
-                      <strong>Valor total:</strong>{" "}
-                      ${Number(cotizacion.valorTotal).toLocaleString("es-CL")}
-                    </Typography>
-                    <Typography>
-                      <strong>Abono:</strong>{" "}
-                      ${Number(cotizacion.abono).toLocaleString("es-CL")}
-                    </Typography>
-
-                    {!pagada && (
-                      <Button
-                        variant="contained"
-                        onClick={() => setCotizacionSeleccionada(cotizacion)}
-                        sx={botonConBrillo}
-                      >
-                        Pagar
-                      </Button>
-                    )}
-                  </Stack>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </Box>
+                    </TableCell>
+                    <TableCell sx={{ maxWidth: 260 }}>
+                      {estado === "rechazado" ? (
+                        <Typography
+                          variant="body2"
+                          color="error.main"
+                          sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
+                        >
+                          {cotizacion.observacion || "El administrador no indicó un motivo."}
+                        </Typography>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      {puedePagar ? (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          onClick={() => setCotizacionSeleccionada(cotizacion)}
+                          sx={botonConBrillo}
+                        >
+                          Pagar
+                        </Button>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">—</Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
       )}
 
       <PaymentModal
