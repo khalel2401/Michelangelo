@@ -2,7 +2,8 @@ import {
   obtenerTarjetaUsuario,
   obtenerCotizacionPorId,
   procesarPagoCotizacion,
-  listarPagosUsuario
+  listarPagosUsuario,
+  listarPagosPorCotizacion
 } from "../Services/pagoS.js";
 
 export const validarYProcesarPago = async ({
@@ -21,7 +22,7 @@ export const validarYProcesarPago = async ({
     throw new Error("COTIZACION_NO_ENCONTRADA");
   }
 
-  if (cotizacion.estado !== "pendiente") {
+  if (!["pendiente", "rechazado"].includes(cotizacion.estado)) {
     throw new Error("COTIZACION_NO_PAGABLE");
   }
 
@@ -100,6 +101,31 @@ export const obtenerPagos = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "No se pudo obtener el historial"
+    });
+  }
+};
+
+export const obtenerPagosPorCotizacion = async (req, res) => {
+  if (req.usuario.rol !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Solo un administrador puede consultar los pagos de una cotización",
+    });
+  }
+
+  try {
+    const pagos = await listarPagosPorCotizacion(Number(req.params.cotizacionId));
+
+    return res.status(200).json({
+      success: true,
+      data: pagos,
+    });
+  } catch (error) {
+    console.error("Error al obtener pagos de cotización:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "No se pudieron obtener los pagos de la cotización",
     });
   }
 };

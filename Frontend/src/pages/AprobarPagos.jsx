@@ -2,17 +2,26 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import Paper from "@mui/material/Paper";
+import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableContainer from "@mui/material/TableContainer";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
+import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { getCotizaciones, actualizarCotizacion } from "../Services/cotizacionS.js";
+import { obtenerPagosPorCotizacion } from "../Services/pagoS.js";
 
 const formatearFecha = (fecha) => {
   if (!fecha) return "—";
@@ -26,8 +35,13 @@ export default function AprobarPagos() {
   const [cotizaciones, setCotizaciones] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [aprobandoId, setAprobandoId] = useState(null);
+  const [rechazandoId, setRechazandoId] = useState(null);
+  const [consultandoPagoId, setConsultandoPagoId] = useState(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [pagoSeleccionado, setPagoSeleccionado] = useState(null);
+  const [cotizacionARechazar, setCotizacionARechazar] = useState(null);
+  const [observacionRechazo, setObservacionRechazo] = useState("");
 
   useEffect(() => {
     const cargarCotizaciones = async () => {
@@ -63,9 +77,64 @@ export default function AprobarPagos() {
     setAprobandoId(null);
   };
 
+  const verPago = async (cotizacion) => {
+    setConsultandoPagoId(cotizacion.id);
+    setError("");
+
+    const response = await obtenerPagosPorCotizacion(cotizacion.id);
+    if (response.success) {
+      setPagoSeleccionado({
+        cotizacionId: cotizacion.id,
+        pagos: Array.isArray(response.data) ? response.data : [],
+      });
+    } else {
+      setError(response.message);
+    }
+
+    setConsultandoPagoId(null);
+  };
+
+  const confirmarRechazo = async () => {
+    if (!cotizacionARechazar) return;
+
+    const observacion = observacionRechazo.trim();
+    if (!observacion) {
+      setError("Ingresa el motivo del rechazo.");
+      return;
+    }
+
+    setRechazandoId(cotizacionARechazar.id);
+    setError("");
+    setMensaje("");
+
+    const response = await actualizarCotizacion(cotizacionARechazar.id, {
+      estado: "rechazado",
+      observacion,
+    });
+
+    if (response.success) {
+      setCotizaciones((actuales) =>
+        actuales.map((actual) =>
+          actual.id === cotizacionARechazar.id
+            ? { ...actual, estado: "rechazado", observacion, abono: 0 }
+            : actual
+        )
+      );
+      setMensaje(
+        `La cotización #${cotizacionARechazar.id} fue rechazada y volvió a pendientes de pago.`
+      );
+      setCotizacionARechazar(null);
+      setObservacionRechazo("");
+    } else {
+      setError(response.message);
+    }
+
+    setRechazandoId(null);
+  };
+
   const estadoDe = (cotizacion) => String(cotizacion.estado ?? "pendiente").toLowerCase();
   const pendientesDePago = cotizaciones.filter(
-    (cotizacion) => estadoDe(cotizacion) === "pendiente"
+    (cotizacion) => ["pendiente", "rechazado"].includes(estadoDe(cotizacion))
   );
   const pendientesDeAprobacion = cotizaciones.filter(
     (cotizacion) => ["pagada", "pagado"].includes(estadoDe(cotizacion))
@@ -99,7 +168,7 @@ export default function AprobarPagos() {
         Aprobar pagos
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>
-        Revisa las cotizaciones pagadas y apruébalas cuando estén listas.
+        Revisa los pagos y aprueba o rechaza las cotizaciones indicando el motivo.
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -167,21 +236,60 @@ export default function AprobarPagos() {
                           <TableCell align="center">
                             <Chip
                               label={estadoDe(cotizacion)}
-                              color={seccion.puedeAprobar ? "success" : "warning"}
+                              color={
+                                estadoDe(cotizacion) === "rechazado"
+                                  ? "error"
+                                  : seccion.puedeAprobar
+                                    ? "success"
+                                    : "warning"
+                              }
                               size="small"
                               sx={{ textTransform: "capitalize" }}
                             />
                           </TableCell>
                           <TableCell align="right">
                             {seccion.puedeAprobar ? (
-                              <Button
-                                size="small"
-                                variant="contained"
-                                onClick={() => aprobarCotizacion(cotizacion)}
-                                disabled={aprobandoId !== null}
+                              <Stack
+                                direction="column"
+                                spacing={1}
+                                sx={{ minWidth: 120 }}
                               >
-                                {aprobandoId === cotizacion.id ? "Aprobando..." : "Aprobar"}
-                              </Button>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  fullWidth
+                                  onClick={() => verPago(cotizacion)}
+                                  disabled={consultandoPagoId !== null}
+                                >
+                                  {consultandoPagoId === cotizacion.id
+                                    ? "Consultando..."
+                                    : "Ver pago"}
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  color="error"
+                                  fullWidth
+                                  onClick={() => {
+                                    setError("");
+                                    setObservacionRechazo("");
+                                    setCotizacionARechazar(cotizacion);
+                                  }}
+                                  disabled={rechazandoId !== null || aprobandoId !== null}
+                                >
+                                  Rechazar
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="contained"
+                                  color="success"
+                                  fullWidth
+                                  onClick={() => aprobarCotizacion(cotizacion)}
+                                  disabled={aprobandoId !== null}
+                                >
+                                  {aprobandoId === cotizacion.id ? "Aprobando..." : "Aprobar"}
+                                </Button>
+                              </Stack>
                             ) : (
                               <Typography variant="body2" color="text.secondary">—</Typography>
                             )}
@@ -196,6 +304,105 @@ export default function AprobarPagos() {
           </Box>
         ))}
       </Box>
+
+      <Dialog
+        open={Boolean(pagoSeleccionado)}
+        onClose={() => setPagoSeleccionado(null)}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Pagos de cotización #{pagoSeleccionado?.cotizacionId}</DialogTitle>
+        <DialogContent dividers>
+          {pagoSeleccionado?.pagos.length ? (
+            <Stack spacing={2}>
+              {pagoSeleccionado.pagos.map((pago) => (
+                <Card key={pago.id} variant="outlined">
+                  <CardContent>
+                    <Typography variant="h6" component="h3" gutterBottom>
+                      Pago #{pago.id}
+                    </Typography>
+                    <Typography>
+                      <strong>Monto:</strong> ${Number(pago.monto).toLocaleString("es-CL")}
+                    </Typography>
+                    <Typography>
+                      <strong>Fecha:</strong> {formatearFecha(pago.createdAt)}
+                    </Typography>
+                    <Typography>
+                      <strong>ID de cotización:</strong> {pago.cotizacionId}
+                    </Typography>
+                    <Typography>
+                      <strong>ID de tarjeta:</strong> {pago.tarjetaId}
+                    </Typography>
+                    <Typography>
+                      <strong>Titular:</strong> {pago.tarjeta?.titular || "No disponible"}
+                    </Typography>
+                    <Typography>
+                      <strong>Tipo de tarjeta:</strong> {pago.tarjeta?.tipo || "No disponible"}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              ))}
+            </Stack>
+          ) : (
+            <Alert severity="info">
+              No hay pagos registrados para esta cotización.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPagoSeleccionado(null)}>Cerrar</Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(cotizacionARechazar)}
+        onClose={() => {
+          if (rechazandoId === null) {
+            setCotizacionARechazar(null);
+          }
+        }}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>
+          Rechazar cotización #{cotizacionARechazar?.id}
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={2} sx={{ pt: 1 }}>
+            <Typography>
+              La cotización volverá a pendientes de pago y su abono se reiniciará a $0.
+            </Typography>
+            {error && <Alert severity="error">{error}</Alert>}
+            <TextField
+              label="Motivo del rechazo"
+              value={observacionRechazo}
+              onChange={(event) => setObservacionRechazo(event.target.value)}
+              multiline
+              minRows={3}
+              inputProps={{ maxLength: 500 }}
+              helperText={`Motivo obligatorio. ${observacionRechazo.length}/500 caracteres`}
+              required
+              fullWidth
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setCotizacionARechazar(null)}
+            disabled={rechazandoId !== null}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={confirmarRechazo}
+            disabled={rechazandoId !== null || !observacionRechazo.trim()}
+          >
+            {rechazandoId !== null ? "Rechazando..." : "Confirmar rechazo"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

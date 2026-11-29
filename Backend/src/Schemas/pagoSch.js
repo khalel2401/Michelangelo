@@ -12,6 +12,10 @@ export const pagoCotizacionParamsSchema = z.object({
   id: idSchema,
 });
 
+export const pagosPorCotizacionParamsSchema = z.object({
+  cotizacionId: idSchema,
+});
+
 export const pagoCotizacionBodySchema = z.object({
   tarjetaId: idSchema,
   monto: z.coerce.number().int().positive(),

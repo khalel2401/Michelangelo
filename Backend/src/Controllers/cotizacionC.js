@@ -58,16 +58,23 @@ export const crearCotizacion = async (req, res) => {
 
 export const actualizarCotizacion = async (req, res) => {
   const { id } = req.params;
+  const { estado, observacion } = req.body;
   try {
-    if (req.body.estado !== undefined && req.body.estado !== "lista") {
+    if (estado !== undefined && !["lista", "rechazado"].includes(estado)) {
       return res.status(403).json({
-        mensaje: "El estado solo puede cambiar mediante el flujo de pago o aprobación.",
+        mensaje: "El estado solo puede cambiar mediante el flujo de pago, aprobación o rechazo.",
       });
     }
 
-    if (req.body.estado === "lista" && req.usuario.rol !== "admin") {
+    if ((estado !== undefined || observacion !== undefined) && req.usuario.rol !== "admin") {
       return res.status(403).json({
-        mensaje: "Solo un administrador puede aprobar una cotización.",
+        mensaje: "Solo un administrador puede aprobar o rechazar una cotización.",
+      });
+    }
+
+    if (estado === "rechazado" && !observacion?.trim()) {
+      return res.status(400).json({
+        mensaje: "Debes ingresar una observación para rechazar la cotización.",
       });
     }
 
@@ -76,13 +83,25 @@ export const actualizarCotizacion = async (req, res) => {
       return res.status(404).json({ mensaje: "Cotización no encontrada" });
     }
 
-    if (req.body.estado === "lista" && !["pagada", "pagado"].includes(existe.estado)) {
+    if (estado === "lista" && !["pagada", "pagado"].includes(existe.estado)) {
       return res.status(409).json({
         mensaje: "Solo se pueden aprobar cotizaciones que ya estén pagadas.",
       });
     }
 
-    const cotizacionActualizada = await cotizacionService.actualizarCotizacion(id, req.body);
+    if (estado === "rechazado" && !["pagada", "pagado"].includes(existe.estado)) {
+      return res.status(409).json({
+        mensaje: "Solo se pueden rechazar cotizaciones que ya estén pagadas.",
+      });
+    }
+
+    const datosActualizacion = estado === "rechazado"
+      ? { estado, observacion: observacion.trim(), abono: 0 }
+      : req.body;
+    const cotizacionActualizada = await cotizacionService.actualizarCotizacion(
+      id,
+      datosActualizacion
+    );
     res.status(200).json(cotizacionActualizada);
   } catch (error) {
     res.status(500).json({ mensaje: "Error interno del servidor" });

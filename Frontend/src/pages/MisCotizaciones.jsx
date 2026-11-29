@@ -129,12 +129,14 @@ export default function MisCotizaciones() {
                 <TableCell align="right"><strong>Total / Abono</strong></TableCell>
                 <TableCell align="center"><strong>Fecha</strong></TableCell>
                 <TableCell align="center"><strong>Estado</strong></TableCell>
+                <TableCell><strong>Observación</strong></TableCell>
                 <TableCell align="right"><strong>Acciones</strong></TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {cotizaciones.map((cotizacion) => {
                 const estado = cotizacion.estado || "pendiente";
+                const puedePagar = ["pendiente", "rechazado"].includes(estado);
                 const nombresServicios = cotizacion.cotizacionesServicios
                   ?.map((item) => item.servicio?.nombre)
                   .filter(Boolean)
@@ -172,13 +174,32 @@ export default function MisCotizaciones() {
                     <TableCell align="center">
                       <Chip
                         label={estado}
-                        color={estado === "pendiente" ? "warning" : "success"}
+                        color={
+                          estado === "rechazado"
+                            ? "error"
+                            : estado === "pendiente"
+                              ? "warning"
+                              : "success"
+                        }
                         size="small"
                         sx={{ textTransform: "capitalize" }}
                       />
                     </TableCell>
+                    <TableCell sx={{ maxWidth: 260 }}>
+                      {estado === "rechazado" ? (
+                        <Typography
+                          variant="body2"
+                          color="error.main"
+                          sx={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
+                        >
+                          {cotizacion.observacion || "El administrador no indicó un motivo."}
+                        </Typography>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
                     <TableCell align="right">
-                      {estado === "pendiente" ? (
+                      {puedePagar ? (
                         <Button
                           size="small"
                           variant="contained"

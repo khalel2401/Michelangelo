@@ -20,7 +20,7 @@ export const procesarPagoCotizacion = async ({ cotizacionId, tarjetaId, monto })
     const actualizacion = await tx.cotizacion.updateMany({
       where: {
         id: cotizacionId,
-        estado: "pendiente",
+        estado: { in: ["pendiente", "rechazado"] },
       },
       data: {
         estado: "pagada",
@@ -85,6 +85,27 @@ export const listarPagosUsuario = async (usuarioId) => {
           estado: true,
           valorTotal: true,
           abono: true,
+        },
+      },
+    },
+  });
+};
+
+export const listarPagosPorCotizacion = async (cotizacionId) => {
+  return prisma.pago.findMany({
+    where: { cotizacionId },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      tarjetaId: true,
+      cotizacionId: true,
+      monto: true,
+      createdAt: true,
+      tarjeta: {
+        select: {
+          id: true,
+          tipo: true,
+          titular: true,
         },
       },
     },
