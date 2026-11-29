@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "cd625945-a2ca-406f-8bc9-4ca85a8a309a",
     "name": "Michelangelo API - GET",
-    "description": "Consultas GET del backend Michelangelo. Ejecuta primero el login para guardar el token usado por las rutas de valoraciones.",
+    "description": "Consultas GET del backend Michelangelo. Ejecuta primero el login para guardar el token usado por las rutas protegidas de cotizaciones, eventos y valoraciones.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "56400735"
   },
@@ -166,6 +166,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -194,6 +204,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -277,6 +297,70 @@
       ]
     },
     {
+      "name": "Cotizaciones de artículos",
+      "item": [
+        {
+          "name": "Listar cotizaciones de artículos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is an array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cotizaciones-articulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cotizaciones-articulos"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener cotización-artículo por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response includes Prisma relation fields', function () { pm.expect(pm.response.json()).to.include.all.keys('id', 'cotizacionId', 'articuloId', 'cantidadAsignada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cotizaciones-articulos/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cotizaciones-articulos",
+                "{{id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Eventos",
       "item": [
         {
@@ -293,6 +377,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -321,6 +415,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "GET",
             "header": [],
             "url": {
@@ -1008,6 +1112,29 @@
           "response": []
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const requestName = pm.info.requestName;",
+          "function expectFields(record, fields) { fields.forEach(function (field) { pm.expect(record).to.have.property(field); }); }",
+          "if (requestName === 'Listar artículos' || requestName === 'Listar vehículos' || requestName === 'Listar cotizaciones' || requestName === 'Listar cotizaciones de artículos' || requestName === 'Obtener cotización por ID') {",
+          "  const data = pm.response.json();",
+          "  pm.test('Respuesta contiene los campos definidos por Prisma', function () {",
+          "    const record = Array.isArray(data) ? data[0] : data;",
+          "    if (!record) return;",
+          "    if (requestName === 'Listar artículos') expectFields(record, ['id', 'nombre', 'cantidad', 'enUso', 'precio', 'imagen']);",
+          "    if (requestName === 'Listar vehículos') expectFields(record, ['id', 'marca', 'modelo', 'patente', 'disponible', 'precio', 'imagen']);",
+          "    if (requestName === 'Listar cotizaciones' || requestName === 'Obtener cotización por ID') expectFields(record, ['id', 'localId', 'vehiculoId', 'cantidadPersonas', 'fecha', 'valorTotal', 'abono', 'estado', 'cotizacionesArticulos', 'cotizacionesServicios']);",
+          "    if (requestName === 'Listar cotizaciones de artículos') expectFields(record, ['id', 'cotizacionId', 'articuloId', 'cantidadAsignada']);",
+          "  });",
+          "}"
+        ]
+      }
     }
   ],
   "variable": [
