@@ -14,6 +14,8 @@ import cotizacionRoutes from './src/Routes/cotizacionR.js';
 import vehiculoRoutes from './src/Routes/vehiculosR.js';
 import personalRoutes from './src/Routes/personalR.js';
 import contratacionRoutes from './src/Routes/contratacionR.js';
+import tarjetaRoutes from './src/Routes/tarjetaR.js';
+import pagoRoutes from './src/Routes/pagoR.js';
 import cotizacionServicio from "./src/Routes/cotizacionServicioR.js";
 import cotizacionArticuloRoutes from "./src/Routes/cotizacionArticuloR.js";
 import errorHandler from './src/Middlewares/errorM.js';
@@ -36,6 +38,8 @@ app.use(servicioRoutes);
 app.use(cotizacionRoutes);
 app.use(contratacionRoutes);
 app.use(personalRoutes);
+app.use(tarjetaRoutes);
+app.use(pagoRoutes);
 app.use(cotizacionArticuloRoutes);
 
 // Rutas con prefijo
