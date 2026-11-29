@@ -1,7 +1,5 @@
 import axios from 'axios';
-import cookies from 'js-cookie';
-import { API_URL } from '../api/config'
-
+import { API_URL } from '../api/config';
 
 export const instance = axios.create({
   baseURL: API_URL,
@@ -12,8 +10,8 @@ export const instance = axios.create({
 
 instance.interceptors.request.use(
   (config) => {
-    const token = cookies.get('jwt-auth', { path: '/' });
-    if(token) {
+    const token = localStorage.getItem('token');
+    if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

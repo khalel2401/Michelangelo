@@ -38,6 +38,25 @@ export async function obtenerCotizacionPorId(id) {
   }
 }
 
+export async function getCotizacionesPorUsuario(usuarioId) {
+  try {
+    const response = await axios.get(`/cotizaciones/usuario/${usuarioId}`);
+    const data = response.data?.data ?? response.data;
+    return {
+      success: true,
+      data,
+      message: response.data?.message || 'Cotizaciones del usuario obtenidas',
+    };
+  } catch (error) {
+    console.error(`Error al obtener cotizaciones del usuario ${usuarioId}:`, error);
+    return {
+      success: false,
+      data: null,
+      message: error.response?.data?.mensaje || error.response?.data?.message || 'Error al obtener cotizaciones del usuario',
+    };
+  }
+}
+
 export async function crearCotizacion(datosCotizacion) {
   try {
     const response = await axios.post('/cotizaciones', datosCotizacion);

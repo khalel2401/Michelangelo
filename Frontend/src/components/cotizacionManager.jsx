@@ -28,6 +28,7 @@ import { getServicios } from "../Services/servicioS.js";
 import { getArticulos } from "../Services/inventarioS.js";
 
 const formVacio = {
+  fecha: "",
   cantidadPersonas: "",
   abono: "",
   localId: "",
@@ -131,6 +132,7 @@ export function cotizacionManager(){
       : [];
 
     setFormData({
+      fecha: cotizacion.fecha ? new Date(cotizacion.fecha).toISOString().split("T")[0] : "",
       cantidadPersonas: cotizacion.cantidadPersonas || "",
       abono: cotizacion.abono || 0,
       localId: cotizacion.localId || "",
@@ -155,6 +157,7 @@ export function cotizacionManager(){
     setErrorForm(null);
 
     const datosCotizacion = {
+      fecha: formData.fecha ? new Date(formData.fecha).toISOString() : undefined,
       localId: Number(formData.localId),
       cantidadPersonas: Number(formData.cantidadPersonas),
       valorTotal: calcularTotal(), 
@@ -247,7 +250,7 @@ export function cotizacionManager(){
   const formatearFecha = (fecha) => {
     if (!fecha) return "—";
     const d = new Date(fecha);
-    return Number.isNaN(d.getTime()) ? fecha : new Intl.DateTimeFormat("es-CL").format(d);
+    return Number.isNaN(d.getTime()) ? fecha : new Intl.DateTimeFormat("es-CL", { timeZone: "UTC" }).format(d);
   };
 
   // Lógica de Filtros
@@ -267,6 +270,18 @@ export function cotizacionManager(){
       {errorForm && <Alert severity="error">{errorForm}</Alert>}
 
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" }, gap: 2 }}>
+       <TextField
+          label="Fecha del evento"
+          name="fecha"
+          type="date"
+          value={formData.fecha}
+          onChange={handleChange}
+          required
+          size="small"
+          InputLabelProps={{ shrink: true }}
+        />
+
+
         <TextField
           select
           label="Local"

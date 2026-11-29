@@ -114,12 +114,12 @@ export default function App() {
           </ProtectedRoute>
         } />
         <Route path="/eventos" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Eventos />
           </ProtectedRoute>
         } />
         <Route path="/cotizaciones" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Cotizaciones />
           </ProtectedRoute>
         } />
