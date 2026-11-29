@@ -13,17 +13,98 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Evento {
+model Servicio {
+  id          Int      @id @default(autoincrement())
+  nombre      String   @db.VarChar(100)
+  precio      Float
+  descripcion String?  @db.VarChar(200)
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  cotizacionesServicios CotizacionServicio[]
+
+  @@map("servicios")
+}
+
+model Local {
+  id             Int     @id @default(autoincrement())
+  nombre         String
+  precio         Int
+  contacto       String?
+  nombreDueno    String
+  aforo          Int
+  direccion      String
+  disponibilidad Boolean @default(true)
+
+  cotizaciones Cotizacion[]
+
+  @@map("locales")
+}
+
+model Cotizacion {
   id               Int      @id @default(autoincrement())
-  nombre           String   @db.VarChar(100)
-  tipo             String   @db.VarChar(100)
-  fecha            DateTime
   cantidadPersonas Int
+  fecha            DateTime
   valorTotal       Float
   abono            Float
-  confirmado       Boolean  @default(false)
+  estado           String   @default("pendiente")
+  observacion      String?  @db.Text
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  localId Int?
+  local   Local? @relation(fields: [localId], references: [id])
+
+  vehiculoId Int?
+  vehiculo   Vehiculo? @relation(fields: [vehiculoId], references: [id], onDelete: SetNull)
+
+  usuarioId Int?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+  cotizacionesServicios CotizacionServicio[]
+  cotizacionesArticulos CotizacionArticulo[]
+  
+  evento                Evento?
+  pagos                 Pago[]
+
+  @@map("cotizaciones")
+}
+
+model CotizacionServicio {
+  id           Int @id @default(autoincrement())
+  cotizacionId Int
+  servicioId   Int
+
+  cotizacion Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  servicio   Servicio   @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+
+  @@map("cotizaciones_servicios")
+}
+
+model CotizacionArticulo {
+  id               Int @id @default(autoincrement())
+  cotizacionId     Int
+  articuloId       Int
+  cantidadAsignada Int @default(1)
+
+  cotizacion Cotizacion @relation(fields: [cotizacionId], references: [id], onDelete: Cascade)
+  articulo   Articulo   @relation(fields: [articuloId], references: [id], onDelete: Cascade)
+
+  @@map("cotizaciones_articulos")
+}
+
+model Evento {
+  id           Int        @id @default(autoincrement())
+  nombre       String     @db.VarChar(100)
+  cotizacionId Int        @unique
+  cotizacion   Cotizacion @relation(fields: [cotizacionId], references: [id])
+
+  contrataciones Contratacion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  valoraciones Valoracion[]
 
   @@map("eventos")
 }
@@ -45,36 +126,108 @@ model Usuario {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  cotizaciones          Cotizacion[]
+  valoracionesHechas    Valoracion[] @relation("ValoracionAutor")
+  valoracionesRecibidas Valoracion[] @relation("ValoracionTrabajador")
+
+  tarjetas  Tarjeta[]
+
   @@map("usuarios")
 }
 
-model Local {
-  id              Int @id @default(autoincrement())
-  nombre          String
-  precio          Int
-  contacto        String?
-  nombreDueno     String
-  aforo           Int
-  direccion       String
-  disponibilidad  Boolean
+model Tarjeta {
+  id                Int     @id @default(autoincrement())
+  numero            String
+  cvv               String
+  fechaVencimiento  String
+  titular           String
+  tipo              String
 
-  @@map("locales")
+  usuarioId         Int
+  usuario           Usuario @relation(fields: [usuarioId], references: [id])
+  pagos             Pago[]
+  
+  @@map("tarjetas")
 }
+
 model Articulo {
-  id        Int      @id @default(autoincrement())
-  nombre    String   @db.VarChar(100)
-  cantidad  Int       
-  enUso     Boolean  @default(true)
+  id       Int     @id @default(autoincrement())
+  nombre   String  @db.VarChar(100)
+  cantidad Int
+  enUso    Int 
+  precio   Float   @default(0)
+  imagen   String  @db.VarChar(2048)
+
+  cotizacionesArticulos CotizacionArticulo[]
 
   @@map("articulos")
 }
 
 model Vehiculo {
-  id        Int      @id @default(autoincrement())
-  marca     String   @db.VarChar(100)
-  modelo    String   @db.VarChar(100)
-  patente   String   @db.VarChar(100)
-  disponible Boolean  @default(true)
+  id         Int     @id @default(autoincrement())
+  marca      String  @db.VarChar(100)
+  modelo     String  @db.VarChar(100)
+  patente    String  @db.VarChar(100)
+  disponible Boolean @default(true)
+  precio   Int  @default(0)
+  imagen   String  @db.VarChar(2048)
+
+  cotizaciones Cotizacion[]
 
   @@map("vehiculos")
+}
+
+model Personal {
+  id             Int            @id @default(autoincrement())
+  nombre         String
+  apellido       String
+  telefono       String?        @unique
+  calificacion   Int?
+  contrataciones Contratacion[]
+}
+
+model Contratacion {
+  id          Int     @id @default(autoincrement())
+  id_personal Int
+  id_evento   Int
+  fecha       String?
+  salario     Int
+
+  personal Personal @relation(fields: [id_personal], references: [id])
+  evento   Evento   @relation(fields: [id_evento], references: [id])
+}
+
+model Valoracion {
+  id           Int      @id @default(autoincrement())
+  calificacion Int
+  comentario   String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  autorId      Int
+  autor        Usuario  @relation("ValoracionAutor", fields: [autorId], references: [id], onDelete: Cascade)
+  
+  eventoId     Int?
+  evento       Evento?  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  trabajadorId Int?
+  trabajador   Usuario? @relation("ValoracionTrabajador", fields: [trabajadorId], references: [id], onDelete: Cascade)
+
+  @@unique([autorId, trabajadorId])
+  @@unique([autorId, eventoId])
+  @@index([trabajadorId])
+  @@index([eventoId])
+  @@map("valoraciones")
+}
+
+model Pago {
+  id              Int      @id @default(autoincrement())
+  tarjetaId       Int
+  cotizacionId    Int
+  monto           Int
+
+  tarjeta         Tarjeta @relation(fields: [tarjetaId], references: [id])
+  cotizacion      Cotizacion  @relation(fields: [cotizacionId], references: [id])
+
+  createdAt       DateTime @default(now())
 }

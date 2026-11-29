@@ -1,14 +1,24 @@
 import { createTheme } from '@mui/material/styles';
 
-//Seleccion de colores para la paleta de la app.
-//Ajustar Bien los colores dependiendo del tema seleccionado PORFAVOR
+const brandPalette = {
+  brand: {
+    crimson: '#DC143C',
+    crimsonDark: '#B5123B',
+    burgundy: '#7B102C',
+    appBar: '#9B1235',
+    onAppBar: '#FFFFFF',
+  },
+};
+
 const theme = createTheme({
   cssVariables: true,
+  colorSchemeSelector: 'class',
   colorSchemes: {
     light: {
       palette: {
+        ...brandPalette,
         primary: {
-          main: '#1b3249',
+          main: '#073c70',
         },
         secondary: {
           main: '#a51010',
@@ -18,13 +28,18 @@ const theme = createTheme({
         },
         warning: {
           main: '#ffc400',
+        },
+        background: {
+          default: '#ededed',
+          paper: '#ffffff',
         },
       },
     },
     dark: {
       palette: {
+        ...brandPalette,
         primary: {
-          main: '#1b3249',
+          main: '#073c70',
         },
         secondary: {
           main: '#a51010',
@@ -34,6 +49,10 @@ const theme = createTheme({
         },
         warning: {
           main: '#ffc400',
+        },
+        background: {
+          default: '#000000',
+          paper: '#101010',
         },
       },
     },

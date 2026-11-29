@@ -18,12 +18,13 @@ export const login = async (email, password) => {
     const jwtSecret = process.env.JWT_SECRET || "michelangelo-dev-secret";
     const token = jwt.sign({ id: usuario.id, email: usuario.email }, jwtSecret, { expiresIn: "1h" });
 
-    return { token };
+    return { token, role: usuario.rol };
 };
 
 export const verificarToken = async (token) => {
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const jwtSecret = process.env.JWT_SECRET || "michelangelo-dev-secret";
+        const decoded = jwt.verify(token, jwtSecret);
         const usuario = await getUsuarioById(decoded.id);
 
         if (!usuario) {
