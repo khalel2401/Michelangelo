@@ -5,6 +5,7 @@ export const ADMIN_ROUTES = [
   '/personal',
   '/eventos',
   '/cotizaciones',
+  '/mis-cotizaciones',
   '/inventario',
   '/vehiculos',
   '/servicios',
@@ -12,6 +13,7 @@ export const ADMIN_ROUTES = [
 
 export const CLIENTE_ROUTES = [
   '/cotizaciones',
+  '/mis-cotizaciones',
   '/eventos',
 ];
 

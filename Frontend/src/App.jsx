@@ -127,7 +127,7 @@ export default function App() {
           </ProtectedRoute>
         } />
         <Route path="/mis-cotizaciones" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={USER_ROLES}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <MisCotizaciones />
           </ProtectedRoute>
         } />
