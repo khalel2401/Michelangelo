@@ -8,11 +8,19 @@ function mensajeDeError(error, porDefecto) {
     return data?.message || data?.mensaje || data?.error || porDefecto;
 }
 
+const normalizarEvento = (evento) =>
+  evento
+    ? { ...evento, fecha: evento.cotizacion?.fecha ?? evento.fecha ?? null }
+    : evento;
+
+const normalizarEventos = (eventos) =>
+  Array.isArray(eventos) ? eventos.map(normalizarEvento) : eventos;
+
 
 export async function getEventos() {
   try {
     const response = await axios.get('/eventos');
-    const data = response.data?.data ?? response.data;
+    const data = normalizarEventos(response.data?.data ?? response.data);
     return {
       success: true,
       data,
@@ -31,7 +39,7 @@ export async function getEventos() {
 export async function obtenerEventoPorId(id) {
   try {
     const response = await axios.get(`/eventos/${id}`);
-    const data = response.data?.data ?? response.data;
+    const data = normalizarEvento(response.data?.data ?? response.data);
     return {
       success: true,
       data,
@@ -50,7 +58,7 @@ export async function obtenerEventoPorId(id) {
 export async function crearEvento(eventoData) {
   try {
     const response = await axios.post('/eventos', eventoData);
-    const data = response.data?.data ?? response.data;
+    const data = normalizarEvento(response.data?.data ?? response.data);
     return {
       success: true,
       data,
@@ -69,7 +77,7 @@ export async function crearEvento(eventoData) {
 export async function actualizarEvento(id, eventoData) {
   try {
     const response = await axios.put(`/eventos/${id}`, eventoData);
-    const data = response.data?.data ?? response.data;
+    const data = normalizarEvento(response.data?.data ?? response.data);
     return {
       success: true,
       data,

@@ -32,13 +32,10 @@ export default function CalendarioEventos({ eventos }) {
   const totalDiasMes = new Date(anio, mes + 1, 0).getDate();
 
   const obtenerEventosDelDia = (dia) => {
+    const fechaSeleccionada = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
     return eventos.filter((ev) => {
-      const f = new Date(ev.fecha || ev.fechaInicio || ev.createdAt);
-      return (
-        f.getDate() === dia &&
-        f.getMonth() === mes &&
-        f.getFullYear() === anio
-      );
+      const fechaEvento = ev.cotizacion?.fecha ?? ev.fecha ?? ev.fechaInicio;
+      return String(fechaEvento ?? "").slice(0, 10) === fechaSeleccionada;
     });
   };
 
