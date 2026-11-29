@@ -26,10 +26,6 @@ router.get("/cotizaciones/:id", verificarAuth, getCotizacionPorId);
 router.post("/cotizaciones", verificarAuth, validateSchema(cotizacionSchema), crearCotizacion);
 router.put("/cotizaciones/:id", verificarAuth, validateSchema(updateCotizacionSchema), actualizarCotizacion);
 router.delete("/cotizaciones/:id", verificarAuth, eliminarCotizacion);
-router.get("/cotizaciones", getCotizaciones);
-router.get("/cotizaciones/:id", getCotizacionPorId);
-router.post("/cotizaciones", validateSchema(cotizacionSchema), crearCotizacion);
-router.put("/cotizaciones/:id", validateSchema(updateCotizacionSchema), actualizarCotizacion);
 router.put(
   "/cotizaciones/pago/:id",
   verificarAuth,
