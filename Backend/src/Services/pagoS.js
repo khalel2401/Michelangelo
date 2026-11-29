@@ -1,55 +1,25 @@
 import prisma from "../Config/prisma.js";
 
-export const procesarPagoCotizacion = async ({
-  cotizacionId,
-  tarjetaId,
-  usuarioId,
-  monto,
-}) => {
-  if (!Number.isInteger(cotizacionId)) {
-    throw new Error("COTIZACION_NO_ENCONTRADA");
-  }
+export const obtenerTarjetaUsuario = async (tarjetaId, usuarioId) => {
+  return prisma.tarjeta.findFirst({
+    where: {
+      id: tarjetaId,
+      usuarioId,
+    },
+  });
+};
 
-  if (!Number.isInteger(tarjetaId) || !Number.isInteger(usuarioId)) {
-    throw new Error("TARJETA_INVALIDA");
-  }
+export const obtenerCotizacionPorId = async (cotizacionId) => {
+  return prisma.cotizacion.findUnique({
+    where: { id: cotizacionId },
+  });
+};
 
+export const procesarPagoCotizacion = async ({ cotizacionId, tarjetaId, monto }) => {
   return prisma.$transaction(async (tx) => {
-    const tarjeta = await tx.tarjeta.findFirst({
-      where: {
-        id: tarjetaId,
-        usuarioId,
-      },
-    });
-
-    if (!tarjeta) {
-      throw new Error("TARJETA_INVALIDA");
-    }
-
-    const cotizacion = await tx.cotizacion.findUnique({
-      where: { id: cotizacionId },
-    });
-
-    if (!cotizacion) {
-      throw new Error("COTIZACION_NO_ENCONTRADA");
-    }
-
-    if (cotizacion.estado !== "pendiente") {
-      throw new Error("COTIZACION_NO_PAGABLE");
-    }
-
-    const montoPago = monto === undefined ? cotizacion.abono : monto;
-    const montoEntero = Number.isFinite(Number(montoPago))
-      ? Math.round(Number(montoPago))
-      : 0;
-
-    if (!Number.isInteger(montoEntero) || montoEntero <= 0) {
-      throw new Error("MONTO_INVALIDO");
-    }
-
     const actualizacion = await tx.cotizacion.updateMany({
       where: {
-        id: cotizacion.id,
+        id: cotizacionId,
         estado: "pendiente",
       },
       data: {
@@ -58,14 +28,14 @@ export const procesarPagoCotizacion = async ({
     });
 
     if (actualizacion.count !== 1) {
-      throw new Error("COTIZACION_NO_PAGABLE");
+      return null;
     }
 
     return tx.pago.create({
       data: {
-        tarjetaId: tarjeta.id,
-        cotizacionId: cotizacion.id,
-        monto: montoEntero,
+        tarjetaId,
+        cotizacionId,
+        monto,
       },
       select: {
         id: true,
@@ -95,14 +65,8 @@ export const procesarPagoCotizacion = async ({
 
 export const listarPagosUsuario = async (usuarioId) => {
   return prisma.pago.findMany({
-    where: {
-      tarjeta: {
-        usuarioId,
-      },
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
+    where: {tarjeta: {usuarioId,},},
+    orderBy: {createdAt: "desc",},
     select: {
       id: true,
       monto: true,
