@@ -6,11 +6,29 @@ const crearError = (status, message) => Object.assign(new Error(message), { stat
 const incluir = {
   autor: { select: { id: true, nombre: true, apellido: true } },
   trabajador: { select: { id: true, nombre: true, apellido: true } },
-  evento: { select: { id: true, nombre: true, fecha: true } },
+  evento: {
+    select: {
+      id: true,
+      nombre: true,
+      cotizacion: { select: { fecha: true } },
+    },
+  },
+};
+
+const adjuntarFechaEvento = (valoracion) => {
+  if (!valoracion?.evento) return valoracion;
+  const { cotizacion, ...evento } = valoracion.evento;
+  return {
+    ...valoracion,
+    evento: { ...evento, fecha: cotizacion?.fecha ?? null },
+  };
 };
 
 const buscarEvento = async (id) => {
-  const evento = await prisma.evento.findUnique({ where: { id } });
+  const evento = await prisma.evento.findUnique({
+    where: { id },
+    include: { cotizacion: { select: { fecha: true } } },
+  });
   if (!evento) throw crearError(404, 'Evento no encontrado');
   return evento;
 };
@@ -26,7 +44,7 @@ const buscarTrabajador = async (id) => {
 const buscarValoracion = async (id) => {
   const valoracion = await prisma.valoracion.findUnique({ where: { id }, include: incluir });
   if (!valoracion) throw crearError(404, 'Valoracion no encontrada');
-  return valoracion;
+  return adjuntarFechaEvento(valoracion);
 };
 
 const verificarPermiso = (usuario, valoracion) => {
@@ -44,12 +62,17 @@ const resumen = async (where) => {
   return {
     promedio: promedio === null ? null : Math.round(promedio * 100) / 100,
     total: stats._count,
-    valoraciones,
+    valoraciones: valoraciones.map(adjuntarFechaEvento),
   };
 };
 
-export const getValoraciones = () =>
-  prisma.valoracion.findMany({ include: incluir, orderBy: { createdAt: 'desc' } });
+export const getValoraciones = async () => {
+  const valoraciones = await prisma.valoracion.findMany({
+    include: incluir,
+    orderBy: { createdAt: 'desc' },
+  });
+  return valoraciones.map(adjuntarFechaEvento);
+};
 
 
 export const getTrabajadores = () =>
@@ -59,8 +82,14 @@ export const getTrabajadores = () =>
     orderBy: { nombre: 'asc' },
   });
 
-export const getValoracionesByAutor = (autorId) =>
-  prisma.valoracion.findMany({ where: { autorId }, include: incluir, orderBy: { createdAt: 'desc' } });
+export const getValoracionesByAutor = async (autorId) => {
+  const valoraciones = await prisma.valoracion.findMany({
+    where: { autorId },
+    include: incluir,
+    orderBy: { createdAt: 'desc' },
+  });
+  return valoraciones.map(adjuntarFechaEvento);
+};
 
 export const getValoracionById = async (id, usuario) => {
   const valoracion = await buscarValoracion(id);
@@ -86,16 +115,17 @@ export const createValoracion = async ({ calificacion, comentario, trabajadorId,
     await buscarTrabajador(trabajadorId);
   } else {
     const evento = await buscarEvento(eventoId);
-    if (evento.fecha > new Date()) {
+    if (evento.cotizacion.fecha > new Date()) {
       throw crearError(400, 'El evento aun no ocurre, no se puede valorar');
     }
   }
 
   try {
-    return await prisma.valoracion.create({
+    const valoracion = await prisma.valoracion.create({
       data: { calificacion, comentario, trabajadorId, eventoId, autorId: usuario.id },
       include: incluir,
     });
+    return adjuntarFechaEvento(valoracion);
   } catch (err) {
     if (err.code === 'P2002') {
       throw crearError(400, 'Ya se ha realizado una valoracion para este evento o trabajador');
@@ -107,11 +137,12 @@ export const createValoracion = async ({ calificacion, comentario, trabajadorId,
 export const updateValoracion = async (id, datos, usuario) => {
   const valoracion = await buscarValoracion(id);
   verificarPermiso(usuario, valoracion);
-  return prisma.valoracion.update({
+  const valoracionActualizada = await prisma.valoracion.update({
     where: { id },
     data: { calificacion: datos.calificacion, comentario: datos.comentario },
     include: incluir,
   });
+  return adjuntarFechaEvento(valoracionActualizada);
 };
 
 export const deleteValoracion = async (id, usuario) => {

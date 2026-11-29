@@ -7,13 +7,31 @@ export class PersonalYaAsignadoEseDiaError extends Error {
     }
 }
 
+const incluirContratacion = {
+    personal: true,
+    evento: {
+        include: {
+            cotizacion: {
+                select: { fecha: true },
+            },
+        },
+    },
+};
+
+const adjuntarFechaEvento = (contratacion) => {
+    if (!contratacion?.evento) return contratacion;
+    const { cotizacion, ...evento } = contratacion.evento;
+    return {
+        ...contratacion,
+        evento: { ...evento, fecha: cotizacion?.fecha ?? null },
+    };
+};
+
 export const getContratacion = async () => {
-    return await prisma.contratacion.findMany({
-        include:{
-            personal: true,
-            evento: true
-        }
-    })
+    const contrataciones = await prisma.contratacion.findMany({
+        include: incluirContratacion,
+    });
+    return contrataciones.map(adjuntarFechaEvento);
 }
 
 export const crearContratacion = async (contratacionData) => {
@@ -21,20 +39,30 @@ export const crearContratacion = async (contratacionData) => {
         return await prisma.$transaction(async (transaction) => {
             const evento = await transaction.evento.findUnique({
                 where: { id: contratacionData.idEvento },
-                select: { fecha: true },
+                select: {
+                    cotizacion: {
+                        select: { fecha: true },
+                    },
+                },
             });
 
             if (evento) {
-                const diaEvento = evento.fecha.toISOString().slice(0, 10);
+                const diaEvento = evento.cotizacion.fecha.toISOString().slice(0, 10);
                 const inicioDia = new Date(`${diaEvento}T00:00:00.000Z`);
                 const inicioDiaSiguiente = new Date(inicioDia.getTime() + 24 * 60 * 60 * 1000);
                 const asignacionExistente = await transaction.contratacion.findFirst({
                     where: {
                         id_personal: contratacionData.idPersonal,
                         evento: {
-                            fecha: {
-                                gte: inicioDia,
-                                lt: inicioDiaSiguiente,
+                            is: {
+                                cotizacion: {
+                                    is: {
+                                        fecha: {
+                                            gte: inicioDia,
+                                            lt: inicioDiaSiguiente,
+                                        },
+                                    },
+                                },
                             },
                         },
                     },
@@ -68,13 +96,11 @@ export const crearContratacion = async (contratacionData) => {
 }
 
 export const getContratacionById = async (id) => {
-    return await prisma.contratacion.findUnique({
+    const contratacion = await prisma.contratacion.findUnique({
         where: { id: parseInt(id) },
-        include: {
-            personal: true,
-            evento: true
-        }
+        include: incluirContratacion,
     });
+    return adjuntarFechaEvento(contratacion);
 }
 
 export const updateContratacion = async (id, contratacionData) => {

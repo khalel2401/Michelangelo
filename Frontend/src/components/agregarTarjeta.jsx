@@ -45,7 +45,9 @@ function AddCardForm({ onSave, onCancel }) {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((actual) => ({ ...actual, [name]: value }));
+    const updatedValue =
+      name === "numero" ? value.replace(/\D/g, "").slice(0, 16) : value;
+    setForm((actual) => ({ ...actual, [name]: updatedValue }));
   };
 
   const handleSubmit = async (event) => {
@@ -116,11 +118,11 @@ function AddCardForm({ onSave, onCancel }) {
         <TextField
           label="Número de tarjeta"
           name="numero"
-          value={form.numero}
+          value={form.numero.replace(/(\d{4})(?=\d)/g, "$1 ")}
           onChange={handleChange}
           fullWidth
           required
-          slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 16 } }}
+          slotProps={{ htmlInput: { inputMode: "numeric", maxLength: 19 } }}
         />
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>

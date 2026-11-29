@@ -80,7 +80,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Sillas plegables\",\n  \"cantidad\": 20,\n  \"enUso\": false\n}",
+              "raw": "{\n  \"nombre\": \"Sillas plegables\",\n  \"cantidad\": 20,\n  \"enUso\": 0,\n  \"precio\": 15000,\n  \"imagen\": \"https://example.com/sillas-plegables.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -122,7 +122,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Sillas plegables\",\n  \"cantidad\": 25,\n  \"enUso\": true\n}",
+              "raw": "{\n  \"nombre\": \"Sillas plegables\",\n  \"cantidad\": 25,\n  \"enUso\": 1,\n  \"precio\": 16000,\n  \"imagen\": \"https://example.com/sillas-plegables.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -260,7 +260,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Hiace\",\n  \"patente\": \"EJMP-02\",\n  \"disponible\": true\n}",
+              "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Hiace\",\n  \"patente\": \"EJMP-02\",\n  \"disponible\": true,\n  \"precio\": 90000,\n  \"imagen\": \"https://example.com/toyota-hiace.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -302,7 +302,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Hiace\",\n  \"patente\": \"EJMP-02\",\n  \"disponible\": false\n}",
+              "raw": "{\n  \"marca\": \"Toyota\",\n  \"modelo\": \"Hiace\",\n  \"patente\": \"EJMP-02\",\n  \"disponible\": true,\n  \"precio\": 95000,\n  \"imagen\": \"https://example.com/toyota-hiace.jpg\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -521,6 +521,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
             "header": [
               {
@@ -530,7 +540,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"localId\": {{localId}},\n  \"cantidadPersonas\": 50,\n  \"valorTotal\": 500000,\n  \"abono\": 250000,\n  \"estado\": \"pendiente\"\n}",
+              "raw": "{\n  \"localId\": {{localId}},\n  \"vehiculoId\": {{vehiculoId}},\n  \"cantidadPersonas\": 50,\n  \"fecha\": \"2026-12-15T18:00:00.000Z\",\n  \"valorTotal\": 500000,\n  \"abono\": 250000,\n  \"estado\": \"pendiente\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -563,6 +573,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "PUT",
             "header": [
               {
@@ -572,7 +592,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"cantidadPersonas\": 60,\n  \"valorTotal\": 550000,\n  \"abono\": 275000,\n  \"estado\": \"aprobada\"\n}",
+              "raw": "{\n  \"vehiculoId\": {{vehiculoId}},\n  \"cantidadPersonas\": 60,\n  \"valorTotal\": 550000,\n  \"abono\": 275000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -642,7 +662,56 @@
           "response": []
         }
       ],
-      "description": "El backend solo define POST y DELETE para esta relación; no existe una ruta PUT."
+      "description": "La relación permite GET, POST y DELETE; no existe una ruta PUT."
+    },
+    {
+      "name": "Cotizaciones de artículos",
+      "item": [
+        {
+          "name": "Crear relación cotización-artículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('La relación creada tiene ID', function () { pm.expect(pm.response.json()).to.have.property('id'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cotizacionId\": {{cotizacionId}},\n  \"articuloId\": {{articuloId}},\n  \"cantidadAsignada\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/cotizaciones-articulos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cotizaciones-articulos"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Crea la relación usando IDs creados previamente y una cantidad compatible con el stock disponible."
     },
     {
       "name": "Eventos",
@@ -661,6 +730,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
             "header": [
               {
@@ -670,7 +749,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Evento de ejemplo\",\n  \"fecha\": \"2026-12-15T18:00:00.000Z\",\n  \"cotizacionId\": {{cotizacionId}}\n}",
+              "raw": "{\n  \"nombre\": \"Evento de ejemplo\",\n  \"cotizacionId\": {{cotizacionId}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -703,6 +782,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "PUT",
             "header": [
               {
@@ -712,7 +801,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Evento actualizado\",\n  \"fecha\": \"2026-12-16T18:00:00.000Z\"\n}",
+              "raw": "{\n  \"nombre\": \"Evento actualizado\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -741,6 +830,29 @@
           "name": "Crear persona",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sufijo = Date.now().toString().slice(-8) + Math.floor(Math.random() * 100).toString().padStart(2, '0');",
+                  "pm.variables.set('personalTelefono', '+569' + sufijo);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "  const personal = pm.response.json();",
+                  "  pm.expect(personal).to.have.property('id');",
+                  "  pm.collectionVariables.set('personalId', String(personal.id));",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -760,7 +872,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Alex\",\n  \"apellido\": \"Ejemplo\",\n  \"telefono\": \"+56912345678\",\n  \"calificacion\": 5\n}",
+              "raw": "{\n  \"nombre\": \"Alex\",\n  \"apellido\": \"Ejemplo\",\n  \"telefono\": \"{{personalTelefono}}\",\n  \"calificacion\": 5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -831,6 +943,23 @@
           "name": "Crear contratación",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('contratacionId');",
+                  "const personalId = pm.collectionVariables.get('personalId') || pm.environment.get('personalId');",
+                  "const eventoId = pm.collectionVariables.get('eventoId') || pm.environment.get('eventoId');",
+                  "const idValido = function (id) { return /^[1-9]\\d*$/.test(String(id || '')); };",
+                  "if (!idValido(personalId) || !idValido(eventoId)) {",
+                  "  throw new Error('Ejecuta primero \"Crear persona\" y \"Crear evento\", o define personalId y eventoId antes de crear la contratación.');",
+                  "}",
+                  "pm.variables.set('personalId', String(personalId));",
+                  "pm.variables.set('eventoId', String(eventoId));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -872,6 +1001,19 @@
         {
           "name": "Actualizar salario de contratación",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const contratacionId = pm.collectionVariables.get('contratacionId') || pm.environment.get('contratacionId');",
+                  "if (!/^[1-9]\\d*$/.test(String(contratacionId || ''))) {",
+                  "  throw new Error('Ejecuta primero \"Crear contratación\" para obtener contratacionId.');",
+                  "}",
+                  "pm.variables.set('contratacionId', String(contratacionId));"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1071,6 +1213,19 @@
           "name": "Eliminar contratación",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const contratacionId = pm.collectionVariables.get('contratacionId') || pm.environment.get('contratacionId');",
+                  "if (!/^[1-9]\\d*$/.test(String(contratacionId || ''))) {",
+                  "  throw new Error('Ejecuta primero \"Crear contratación\" para obtener contratacionId.');",
+                  "}",
+                  "pm.variables.set('contratacionId', String(contratacionId));"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -1110,6 +1265,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "DELETE",
             "header": [],
             "url": {
@@ -1156,6 +1321,35 @@
           "response": []
         },
         {
+          "name": "Eliminar relación cotización-artículo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cotizaciones-articulos/{{cotizacionArticuloId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cotizaciones-articulos",
+                "{{cotizacionArticuloId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Eliminar cotización",
           "event": [
             {
@@ -1169,6 +1363,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "DELETE",
             "header": [],
             "url": {
@@ -1376,6 +1580,7 @@
           "  'Crear servicio': 'servicioId',",
           "  'Crear cotización': 'cotizacionId',",
           "  'Crear relación cotización-servicio': 'cotizacionServicioId',",
+          "  'Crear relación cotización-artículo': 'cotizacionArticuloId',",
           "  'Crear evento': 'eventoId',",
           "  'Crear persona': 'personalId',",
           "  'Crear contratación': 'contratacionId',",
@@ -1440,6 +1645,10 @@
     },
     {
       "key": "cotizacionServicioId",
+      "value": ""
+    },
+    {
+      "key": "cotizacionArticuloId",
       "value": ""
     },
     {

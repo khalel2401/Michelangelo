@@ -1,6 +1,6 @@
 import {useNavigate} from 'react-router-dom';
 import { Component, useState } from 'react';
-import { vehiculoManager } from "../components/vehiculoManager.jsx";
+import { vehiculoManager } from "../components/vehiculoManager/vehiculoManager.jsx";
 import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Box from "@mui/material/Box";
