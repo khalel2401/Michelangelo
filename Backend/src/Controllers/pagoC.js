@@ -25,15 +25,20 @@ export const validarYProcesarPago = async ({
     throw new Error("COTIZACION_NO_PAGABLE");
   }
 
-  const montoPago = monto === undefined ? cotizacion.abono : monto;
-  if (!Number.isInteger(montoPago) || montoPago <= 0) {
+  const montoMaximo = Math.round(Number(cotizacion.valorTotal));
+  if (
+    !Number.isInteger(monto) ||
+    monto <= 0 ||
+    !Number.isFinite(montoMaximo) ||
+    monto > montoMaximo
+  ) {
     throw new Error("MONTO_INVALIDO");
   }
 
   const pago = await procesarPagoCotizacion({
     cotizacionId: cotizacion.id,
     tarjetaId: tarjeta.id,
-    monto: montoPago,
+    monto,
   });
 
   if (!pago) {

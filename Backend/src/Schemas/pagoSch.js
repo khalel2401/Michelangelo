@@ -5,7 +5,7 @@ const idSchema = z.coerce.number().int().positive();
 export const pagoSchema = z.object({
   cotizacionId: idSchema,
   tarjetaId: idSchema,
-  monto: z.coerce.number().int().positive().optional(),
+  monto: z.coerce.number().int().positive(),
 });
 
 export const pagoCotizacionParamsSchema = z.object({
@@ -14,5 +14,5 @@ export const pagoCotizacionParamsSchema = z.object({
 
 export const pagoCotizacionBodySchema = z.object({
   tarjetaId: idSchema,
-  monto: z.coerce.number().int().positive().optional(),
+  monto: z.coerce.number().int().positive(),
 });

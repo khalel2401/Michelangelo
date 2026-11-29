@@ -23,7 +23,8 @@ export const procesarPagoCotizacion = async ({ cotizacionId, tarjetaId, monto })
         estado: "pendiente",
       },
       data: {
-        estado: "pagado",
+        estado: "pagada",
+        abono: monto,
       },
     });
 

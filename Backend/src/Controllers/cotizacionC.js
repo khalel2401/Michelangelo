@@ -59,10 +59,29 @@ export const crearCotizacion = async (req, res) => {
 export const actualizarCotizacion = async (req, res) => {
   const { id } = req.params;
   try {
+    if (req.body.estado !== undefined && req.body.estado !== "lista") {
+      return res.status(403).json({
+        mensaje: "El estado solo puede cambiar mediante el flujo de pago o aprobación.",
+      });
+    }
+
+    if (req.body.estado === "lista" && req.usuario.rol !== "admin") {
+      return res.status(403).json({
+        mensaje: "Solo un administrador puede aprobar una cotización.",
+      });
+    }
+
     const existe = await cotizacionService.obtenerCotizacionPorId(id);
     if (!existe) {
       return res.status(404).json({ mensaje: "Cotización no encontrada" });
     }
+
+    if (req.body.estado === "lista" && !["pagada", "pagado"].includes(existe.estado)) {
+      return res.status(409).json({
+        mensaje: "Solo se pueden aprobar cotizaciones que ya estén pagadas.",
+      });
+    }
+
     const cotizacionActualizada = await cotizacionService.actualizarCotizacion(id, req.body);
     res.status(200).json(cotizacionActualizada);
   } catch (error) {
