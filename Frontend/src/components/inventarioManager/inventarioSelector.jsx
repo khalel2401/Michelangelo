@@ -17,6 +17,7 @@ import Typography from "@mui/material/Typography";
 import { getArticulos } from "../../Services/inventarioS.js";
 
 const URL_IMAGEN_ARTICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
+const IDS_ARTICULOS_VACIOS = [];
 
 const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
     style: "currency",
@@ -73,7 +74,12 @@ function ImagenArticulo({ imageUrl, nombre }) {
     );
 }
 
-export function InventarioSelector({ open, onClose, onConfirm }) {
+export function InventarioSelector({
+    open,
+    onClose,
+    onConfirm,
+    initialSelectedIds = IDS_ARTICULOS_VACIOS,
+}) {
     const [articulos, setArticulos] = useState([]);
     const [articulosSeleccionados, setArticulosSeleccionados] = useState([]);
     const [cargando, setCargando] = useState(false);
@@ -85,6 +91,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
             return undefined;
         }
 
+        setArticulosSeleccionados(initialSelectedIds);
         let activo = true;
 
         const cargarArticulos = async () => {
@@ -116,7 +123,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
         return () => {
             activo = false;
         };
-    }, [open]);
+    }, [open, initialSelectedIds]);
 
     const alternarArticulo = (id) => {
         setArticulosSeleccionados((seleccionados) =>

@@ -56,6 +56,8 @@ model Cotizacion {
   localId Int?
   local   Local? @relation(fields: [localId], references: [id])
 
+  vehiculoId Int?
+  vehiculo   Vehiculo? @relation(fields: [vehiculoId], references: [id], onDelete: SetNull)
 
   usuarioId Int?
   usuario   Usuario? @relation(fields: [usuarioId], references: [id])
@@ -169,6 +171,8 @@ model Vehiculo {
   disponible Boolean @default(true)
   precio   Int  @default(0)
   imagen   String  @db.VarChar(2048)
+
+  cotizaciones Cotizacion[]
 
   @@map("vehiculos")
 }
