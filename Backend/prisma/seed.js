@@ -46,7 +46,18 @@ async function main() {
             rol: 'admin'
         }
     });
+        const usuarioEjemplo2 = await prisma.usuario.create({
+        data:{
+            email: 'test2@example.com',
+            password: 'password1234',
+            nombre: 'Test2',
+            apellido: 'User2',
+            telefono: '+1234567891',
+            rol: 'cliente'
+        }
+    });
     usuarios.push(usuarioEjemplo);
+    usuarios.push(usuarioEjemplo2);
     
     const cantidadServicios = 10;
     console.log('Generando datos falsos de servicio...');
