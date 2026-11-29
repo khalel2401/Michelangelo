@@ -92,15 +92,17 @@ async function main() {
     const cantidadArticulos = 10; // Cambiar valor dependiendo de la cantidad de articulos que se quieran generar
     console.log('Generando datos falsos de articulo...');
     const articulos = await Promise.all(
-        Array.from({ length: cantidadArticulos }).map(() =>
-            prisma.articulo.create({
-            data: {
-                nombre: faker.commerce.productName(),
-                cantidad: faker.number.int({ min: 1, max: 100 }),
-                enUso: faker.datatype.boolean(),
-            },
-            })
-        )
+        Array.from({ length: cantidadArticulos }).map(() => {
+            const cantidad = faker.number.int({ min: 1, max: 100 });
+            return prisma.articulo.create({
+                data: {
+                    nombre: faker.commerce.productName(),
+                    cantidad,
+                    enUso: faker.number.int({ min: 0, max: cantidad }),
+                    imagen: faker.image.url(),
+                },
+            });
+        })
     );
 
     const cantidadVehiculos = 10; // Cambiar valor dependiendo de la cantidad de vehiculos que se quieran generar
@@ -113,6 +115,8 @@ async function main() {
                 modelo: faker.vehicle.model(),
                 patente: faker.vehicle.vin(),
                 disponible: faker.datatype.boolean(),
+                precio: faker.number.int({ min: 1, max: 99999 }),
+                imagen: faker.image.url(),
             },
             })
         )
@@ -217,7 +221,8 @@ async function main() {
         data: {
             nombre: 'Articulo de ejemplo',
             cantidad: 10,
-            enUso: false,
+            enUso: 0,
+            imagen: faker.image.url(),
         },
     });
 
@@ -227,6 +232,7 @@ async function main() {
             modelo: 'Hiace',
             patente: 'EJMP-01',
             disponible: true,
+            imagen: faker.image.url(),
         },
     });
 

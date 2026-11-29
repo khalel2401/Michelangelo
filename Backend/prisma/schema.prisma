@@ -45,7 +45,7 @@ model Local {
 model Cotizacion {
   id               Int      @id @default(autoincrement())
   cantidadPersonas Int
-  fecha        DateTime
+  fecha            DateTime
   valorTotal       Float
   abono            Float
   estado           String   @default("pendiente")
@@ -152,8 +152,9 @@ model Articulo {
   id       Int     @id @default(autoincrement())
   nombre   String  @db.VarChar(100)
   cantidad Int
+  enUso    Int 
   precio   Float   @default(0)
-  enUso    Boolean @default(true)
+  imagen   String  @db.VarChar(2048)
 
   cotizacionesArticulos CotizacionArticulo[]
 
@@ -166,6 +167,8 @@ model Vehiculo {
   modelo     String  @db.VarChar(100)
   patente    String  @db.VarChar(100)
   disponible Boolean @default(true)
+  precio   Int  @default(0)
+  imagen   String  @db.VarChar(2048)
 
   @@map("vehiculos")
 }
