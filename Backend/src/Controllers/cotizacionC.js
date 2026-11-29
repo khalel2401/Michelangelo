@@ -3,7 +3,22 @@ import { procesarPagoCotizacion } from "../Services/pagoS.js";
 
 export const getCotizaciones = async (req, res) => {
   try {
-    const cotizaciones = await cotizacionService.obtenerCotizaciones();
+    const { id, rol } = req.usuario;
+    const cotizaciones =
+      rol === "cliente"
+        ? await cotizacionService.obtenerCotizacionesPorUsuario(id)
+        : await cotizacionService.obtenerCotizaciones();
+
+    res.status(200).json(cotizaciones);
+  } catch (error) {
+    res.status(500).json({ mensaje: "Error interno del servidor" });
+  }
+};
+
+export const getCotizacionesPorUsuario = async (req, res) => {
+  try {
+    const { usuarioId } = req.params;
+    const cotizaciones = await cotizacionService.obtenerCotizacionesPorUsuario(usuarioId);
     res.status(200).json(cotizaciones);
   } catch (error) {
     res.status(500).json({ mensaje: "Error interno del servidor" });
@@ -24,13 +39,17 @@ export const getCotizacionPorId = async (req, res) => {
 
 export const crearCotizacion = async (req, res) => {
   try {
-    const nuevaCotizacion = await cotizacionService.crearCotizacion(req.body);
+    const datosConUsuario = {
+      ...req.body,
+      usuarioId: req.usuario.id,
+    };
+    const nuevaCotizacion = await cotizacionService.crearCotizacion(datosConUsuario);
     res.status(201).json(nuevaCotizacion);
   } catch (error) {
     console.error("Error al crear cotización:", error);
     if (error.code === "P2003") {
       return res.status(400).json({
-        mensaje: "El local indicado no existe. Verifica localId e inténtalo nuevamente.",
+        mensaje: "El local o usuario indicado no existe. Verifica e inténtalo nuevamente.",
       });
     }
     res.status(500).json({ mensaje: "Error al realizar la cotización" });

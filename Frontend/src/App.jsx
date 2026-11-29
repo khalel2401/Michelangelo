@@ -16,7 +16,7 @@ import Eventos from "./pages/Eventos.jsx";
 import Cotizaciones from './pages/Cotizacion.jsx';
 import Vehiculos from './pages/Vehiculos.jsx';
 import UsersHome from './pages/UsersHome.jsx';
-import { getHomeRoute, isRouteAllowed, isValidRole, USER_ROLES } from './auth/roles.js';
+import { getHomeRoute, isValidRole, USER_ROLES } from './auth/roles.js';
 import Servicios from './pages/Servicios.jsx';
 import Valoraciones from './pages/Valoraciones.jsx';
 import MisCotizaciones from './pages/MisCotizaciones.jsx';
@@ -51,7 +51,7 @@ export default function App() {
 
   React.useEffect(() => {
     if (!role) {
-      localStorage.removeItem('token');
+      cerrarSesion();
       localStorage.removeItem('role');
     }
   }, [role]);
@@ -117,12 +117,12 @@ export default function App() {
           </ProtectedRoute>
         } />
         <Route path="/eventos" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Eventos />
           </ProtectedRoute>
         } />
         <Route path="/cotizaciones" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Cotizaciones />
           </ProtectedRoute>
         } />
@@ -171,6 +171,8 @@ export default function App() {
       <MiniDrawer
         role={role}
         onLogout={() => {
+          cerrarSesion();
+          localStorage.removeItem('role');
           setRole(null);
           setIsLoggedIn(false);
         }}
