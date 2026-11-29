@@ -32,14 +32,21 @@ import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { visuallyHidden } from "@mui/utils";
 
 
-const URL_IMAGEN_VEHICULO_DEFAULT = "/ErrorCat.png";
+const URL_IMAGEN_VEHICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
 
 const vehiculoFormVacio ={
     marca: "", 
     modelo: "", 
     patente: "", 
-    disponible: true 
+    disponible: true,
+    precio: "0",
+    imagen: "",
 };
+
+const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+}).format(precio);
 
 const botonConBrillo = (color = "primary") => (theme) => ({
     boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
@@ -111,7 +118,7 @@ function getComparator(order, orderBy) {
 
 export function vehiculoManager() {
     const [vehiculos, setVehiculos] = useState([]);
-    const [idVehiculoPrueba, setIdVehiculoPrueba] = useState(null);
+    const [seleccionVehiculoPrueba, setSeleccionVehiculoPrueba] = useState(null);
     const [mostrarSelector, setMostrarSelector] = useState(false);
     const [orden, setOrden] = useState("asc");
     const [ordenPor, setOrdenPor] = useState("patente");
@@ -186,7 +193,9 @@ export function vehiculoManager() {
             marca: vehiculo.marca, 
             modelo: vehiculo.modelo, 
             patente: vehiculo.patente, 
-            disponible: vehiculo.disponible 
+            disponible: vehiculo.disponible,
+            precio: String(vehiculo.precio),
+            imagen: vehiculo.imagen,
         });
         setErrorForm(null);
     };
@@ -206,6 +215,8 @@ export function vehiculoManager() {
         const vehiculoData = {
             ...formData,
             disponible: formData.disponible === "true" || formData.disponible === true,
+            precio: Number(formData.precio),
+            imagen: formData.imagen.trim(),
         };
         
         try {
@@ -278,6 +289,26 @@ export function vehiculoManager() {
                 required
                 size="small"
             />
+            <TextField
+                label="Precio"
+                name="precio"
+                type="number"
+                inputProps={{ min: 0, step: 1 }}
+                value={formData.precio}
+                onChange={handleChange}
+                required
+                size="small"
+            />
+            <TextField
+                label="URL de imagen"
+                name="imagen"
+                type="url"
+                inputProps={{ maxLength: 2048 }}
+                value={formData.imagen}
+                onChange={handleChange}
+                required
+                size="small"
+            />
             <FormControlLabel
                 control={
                     <Checkbox
@@ -311,16 +342,16 @@ export function vehiculoManager() {
                     Prueba del selector de vehículos
                 </Typography>
                 <TextField
-                    label="ID devuelto"
-                    value={idVehiculoPrueba ?? ""}
+                    label="Selección devuelta"
+                    value={JSON.stringify(seleccionVehiculoPrueba)}
                     slotProps={{ input: { readOnly: true } }}
                     fullWidth
                 />
                 <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1.5 }}>
                     <Button
                         variant="outlined"
-                        onClick={() => setIdVehiculoPrueba(null)}
-                        disabled={idVehiculoPrueba === null}
+                        onClick={() => setSeleccionVehiculoPrueba(null)}
+                        disabled={seleccionVehiculoPrueba === null}
                     >
                         Clear
                     </Button>
@@ -347,6 +378,7 @@ export function vehiculoManager() {
                                     { id: "imagen", label: "Imagen", sortable: false },
                                     { id: "marca", label: "Marca" },
                                     { id: "modelo", label: "Modelo" },
+                                    { id: "precio", label: "Precio" },
                                     { id: "disponible", label: "Estado" },
                                 ].map((columna) => columna.sortable === false ? (
                                     <TableCell key={columna.id} align="center">{columna.label}</TableCell>
@@ -377,7 +409,7 @@ export function vehiculoManager() {
                                 if(editandoVehiculo){
                                     return (
                                         <TableRow key={vehiculo.id}>
-                                            <TableCell colSpan={6}>
+                                            <TableCell colSpan={7}>
                                                 {renderformulario(true)}
                                             </TableCell>
                                         </TableRow>
@@ -387,10 +419,11 @@ export function vehiculoManager() {
                                     <TableRow key={vehiculo.id} hover>
                                         <TableCell>{vehiculo.patente}</TableCell>
                                         <TableCell align="center">
-                                            <VehiculoImagenPreview imageUrl={vehiculo.imagenUrl} />
+                                            <VehiculoImagenPreview imageUrl={vehiculo.imagen} />
                                         </TableCell>
                                         <TableCell>{vehiculo.marca}</TableCell>
                                         <TableCell>{vehiculo.modelo}</TableCell>
+                                        <TableCell align="right">{formatearPrecio(vehiculo.precio)}</TableCell>
                                         <TableCell>
                                             <Chip
                                                 label={vehiculo.disponible ? "Disponible" : "No Disponible"}
@@ -441,7 +474,7 @@ export function vehiculoManager() {
             <VehiculoSelector
                 open={mostrarSelector}
                 onClose={() => setMostrarSelector(false)}
-                onConfirm={setIdVehiculoPrueba}
+                onConfirm={setSeleccionVehiculoPrueba}
             />
         </Box>
     );

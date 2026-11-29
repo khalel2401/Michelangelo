@@ -11,6 +11,7 @@ export const obtenerCotizaciones = async () => {
       cotizacionesArticulos: {
         include: { articulo: true },
       },
+      vehiculo: true,
       evento: true,
     },
   });
@@ -28,6 +29,7 @@ export const obtenerCotizacionesPorUsuario = async (usuarioId) => {
       cotizacionesArticulos: {
         include: { articulo: true },
       },
+      vehiculo: true,
       evento: true,
     },
   });
@@ -45,6 +47,7 @@ export const obtenerCotizacionPorId = async (id) => {
       cotizacionesArticulos: {
         include: { articulo: true },
       },
+      vehiculo: true,
       evento: true,
     },
   });
@@ -58,6 +61,7 @@ export const crearCotizacion = async (cotizacionData) => {
       usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
       cotizacionesServicios: { include: { servicio: true } },
       cotizacionesArticulos: { include: { articulo: true } },
+      vehiculo: true,
     },
   });
 };
@@ -71,6 +75,7 @@ export const actualizarCotizacion = async (id, cotizacionData) => {
       usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
       cotizacionesServicios: { include: { servicio: true } },
       cotizacionesArticulos: { include: { articulo: true } },
+      vehiculo: true,
     },
   });
 };

@@ -1,4 +1,5 @@
 import * as cotizacionService from "../Services/cotizacionS.js";
+import * as vehiculoService from "../Services/vehiculoS.js";
 import { validarYProcesarPago } from "./pagoC.js";
 
 export const getCotizaciones = async (req, res) => {
@@ -39,6 +40,16 @@ export const getCotizacionPorId = async (req, res) => {
 
 export const crearCotizacion = async (req, res) => {
   try {
+    if (req.body.vehiculoId !== undefined && req.body.vehiculoId !== null) {
+      const vehiculo = await vehiculoService.getVehiculoById(req.body.vehiculoId);
+      if (!vehiculo) {
+        return res.status(400).json({ mensaje: "El vehículo seleccionado no existe." });
+      }
+      if (!vehiculo.disponible) {
+        return res.status(409).json({ mensaje: "El vehículo seleccionado no está disponible." });
+      }
+    }
+
     const datosConUsuario = {
       ...req.body,
       usuarioId: req.usuario.id,
@@ -49,7 +60,7 @@ export const crearCotizacion = async (req, res) => {
     console.error("Error al crear cotización:", error);
     if (error.code === "P2003") {
       return res.status(400).json({
-        mensaje: "El local o usuario indicado no existe. Verifica e inténtalo nuevamente.",
+        mensaje: "El local, usuario o vehículo indicado no existe. Verifica e inténtalo nuevamente.",
       });
     }
     res.status(500).json({ mensaje: "Error al realizar la cotización" });
@@ -81,6 +92,20 @@ export const actualizarCotizacion = async (req, res) => {
     const existe = await cotizacionService.obtenerCotizacionPorId(id);
     if (!existe) {
       return res.status(404).json({ mensaje: "Cotización no encontrada" });
+    }
+
+    if (
+      req.body.vehiculoId !== undefined &&
+      req.body.vehiculoId !== null &&
+      req.body.vehiculoId !== existe.vehiculoId
+    ) {
+      const vehiculo = await vehiculoService.getVehiculoById(req.body.vehiculoId);
+      if (!vehiculo) {
+        return res.status(400).json({ mensaje: "El vehículo seleccionado no existe." });
+      }
+      if (!vehiculo.disponible) {
+        return res.status(409).json({ mensaje: "El vehículo seleccionado no está disponible." });
+      }
     }
 
     if (estado === "lista" && !["pagada", "pagado"].includes(existe.estado)) {

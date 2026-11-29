@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const cotizacionSchema = z.object({
   localId: z.number().int().positive().optional(),
+  vehiculoId: z.number().int().positive().nullable().optional(),
   cantidadPersonas: z.number().int().positive(),
   fecha: z.string().datetime(),
   valorTotal: z.number(),

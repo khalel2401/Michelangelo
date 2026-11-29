@@ -17,6 +17,13 @@ import Typography from "@mui/material/Typography";
 import { getArticulos } from "../../Services/inventarioS.js";
 
 const URL_IMAGEN_ARTICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
+const IDS_ARTICULOS_VACIOS = [];
+
+const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 2,
+}).format(precio);
 
 function resolverImagenArticulo(imageUrl) {
     return typeof imageUrl === "string" && imageUrl.trim()
@@ -67,7 +74,12 @@ function ImagenArticulo({ imageUrl, nombre }) {
     );
 }
 
-export function InventarioSelector({ open, onClose, onConfirm }) {
+export function InventarioSelector({
+    open,
+    onClose,
+    onConfirm,
+    initialSelectedIds = IDS_ARTICULOS_VACIOS,
+}) {
     const [articulos, setArticulos] = useState([]);
     const [articulosSeleccionados, setArticulosSeleccionados] = useState([]);
     const [cargando, setCargando] = useState(false);
@@ -79,6 +91,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
             return undefined;
         }
 
+        setArticulosSeleccionados(initialSelectedIds);
         let activo = true;
 
         const cargarArticulos = async () => {
@@ -110,7 +123,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
         return () => {
             activo = false;
         };
-    }, [open]);
+    }, [open, initialSelectedIds]);
 
     const alternarArticulo = (id) => {
         setArticulosSeleccionados((seleccionados) =>
@@ -120,25 +133,32 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
         );
     };
 
+    const articulosEnCarrito = articulos.filter((articulo) =>
+        articulosSeleccionados.includes(articulo.id)
+    );
+    const totalSeleccion = articulosEnCarrito.reduce(
+        (suma, articulo) => suma + Number(articulo.precio || 0),
+        0
+    );
+
     const confirmarSeleccion = () => {
         if (articulosSeleccionados.length === 0) {
             return;
         }
 
-        onConfirm([...articulosSeleccionados]);
+        onConfirm({
+            articuloIds: [...articulosSeleccionados],
+            total: totalSeleccion,
+        });
         onClose();
     };
-
-    const articulosEnCarrito = articulos.filter((articulo) =>
-        articulosSeleccionados.includes(articulo.id)
-    );
 
     return (
         <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg">
             <DialogTitle>Seleccionar artículos del inventario</DialogTitle>
             <DialogContent dividers sx={{ overflowX: "hidden", px: { xs: 1.5, sm: 3 } }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    Marca los artículos que quieras agregar al carrito y confirma para devolver sus IDs.
+                    Marca los artículos que quieras agregar al carrito y confirma para devolver sus IDs y el total.
                 </Typography>
                 {cargando && (
                     <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 1, py: 4 }}>
@@ -177,6 +197,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
                         >
                             {articulos.map((articulo) => {
                                 const seleccionado = articulosSeleccionados.includes(articulo.id);
+                                const stockCompletoEnUso = articulo.enUso >= articulo.cantidad;
 
                                 return (
                                     <Card
@@ -191,7 +212,7 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
                                             borderWidth: seleccionado ? 2 : 1,
                                         }}
                                     >
-                                        <ImagenArticulo imageUrl={articulo.imagenUrl} nombre={articulo.nombre} />
+                                        <ImagenArticulo imageUrl={articulo.imagen} nombre={articulo.nombre} />
                                         <CardContent sx={{ flexGrow: 1 }}>
                                             <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: "anywhere" }}>
                                                 {articulo.nombre}
@@ -199,9 +220,18 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
                                             <Typography variant="body2" color="text.secondary">
                                                 Cantidad: {articulo.cantidad}
                                             </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Precio: {formatearPrecio(articulo.precio)}
+                                            </Typography>
                                             <Chip
-                                                label={articulo.enUso ? "En uso" : "No está en uso"}
-                                                color={articulo.enUso ? "success" : "default"}
+                                                label={`En uso: ${articulo.enUso} / ${articulo.cantidad}`}
+                                                color={
+                                                    stockCompletoEnUso
+                                                        ? "error"
+                                                        : articulo.enUso > 0
+                                                            ? "success"
+                                                            : "default"
+                                                }
                                                 size="small"
                                                 sx={{
                                                     mt: 1,
@@ -220,10 +250,17 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
                                             control={
                                                 <Checkbox
                                                     checked={seleccionado}
+                                                    disabled={stockCompletoEnUso}
                                                     onChange={() => alternarArticulo(articulo.id)}
                                                 />
                                             }
-                                            label={seleccionado ? "En el carrito" : "Agregar al carrito"}
+                                            label={
+                                                stockCompletoEnUso
+                                                    ? "Todo el stock está en uso"
+                                                    : seleccionado
+                                                        ? "En el carrito"
+                                                        : "Agregar al carrito"
+                                            }
                                             sx={{
                                                 mx: 1,
                                                 mt: 0,
@@ -258,6 +295,9 @@ export function InventarioSelector({ open, onClose, onConfirm }) {
                                     ))}
                                 </Box>
                             )}
+                            <Typography variant="subtitle1" fontWeight="bold" sx={{ mt: 2 }}>
+                                Total: {formatearPrecio(totalSeleccion)}
+                            </Typography>
                         </Paper>
                     </Box>
                 )}

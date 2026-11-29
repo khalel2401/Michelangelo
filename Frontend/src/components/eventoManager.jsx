@@ -12,7 +12,6 @@ import { getEventos, crearEvento, actualizarEvento, borrarEvento } from "../Serv
 
 const formVacio = {
   nombre: "",
-  fecha: "",
   cotizacionId: "",
 };
 
@@ -77,7 +76,6 @@ export function eventoManager() {
     setEditandoId(evento.id);
     setFormData({
       nombre: evento.nombre,
-      fecha: evento.fecha ? evento.fecha.split("T")[0] : "",
       cotizacionId: evento.cotizacionId,
     });
     setErrorForm(null);
@@ -97,7 +95,6 @@ export function eventoManager() {
 
     const datosEvento = {
       nombre: formData.nombre,
-      fecha: new Date(formData.fecha).toISOString(),
       cotizacionId: Number(formData.cotizacionId),
     };
 
@@ -152,16 +149,6 @@ export function eventoManager() {
         label="Nombre"
         name="nombre"
         value={formData.nombre}
-        onChange={handleChange}
-        required
-        size="small"
-      />
-      <TextField
-        label="Fecha"
-        name="fecha"
-        type="date"
-        InputLabelProps={{ shrink: true }}
-        value={formData.fecha}
         onChange={handleChange}
         required
         size="small"

@@ -172,7 +172,6 @@ export default function MiniDrawer({ role, onLogout }) {
     { text: 'Aprobar pagos', route: '/aprobar-pagos', icon: <PointOfSaleIcon /> },
     { text: 'Servicios', route: '/servicios', icon: <MiscellaneousServicesIcon /> },
     { text: 'Vehículos', route: '/vehiculos', icon: <DirectionsCarIcon /> },
-    { text: 'Servicios', route: '/servicios', icon: <MiscellaneousServicesIcon /> },
   ];
   const tooltipSlotProps = {
     tooltip: {

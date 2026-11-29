@@ -26,13 +26,18 @@ import { getCotizaciones, crearCotizacion, actualizarCotizacion, borrarCotizacio
 import { getLocales } from "../Services/localS.js";
 import { getServicios } from "../Services/servicioS.js"; 
 import { getArticulos } from "../Services/inventarioS.js";
+import { InventarioSelector } from "./inventarioManager/inventarioSelector.jsx";
+import { VehiculoSelector } from "./vehiculoManager/vehiculoSelector.jsx";
 
 const formVacio = {
   fecha: "",
   cantidadPersonas: "",
   localId: "",
+  vehiculoId: "",
+  vehiculoTotal: 0,
   serviciosIds: [],
   articulosIds: [],
+  articulosTotal: 0,
 };
 
 export function cotizacionManager(){
@@ -50,6 +55,8 @@ export function cotizacionManager(){
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
+  const [mostrarSelectorArticulos, setMostrarSelectorArticulos] = useState(false);
+  const [mostrarSelectorVehiculo, setMostrarSelectorVehiculo] = useState(false);
 
   // Estados de los Filtros
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
@@ -87,7 +94,7 @@ export function cotizacionManager(){
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (name === "serviciosIds" || name === "articulosIds") {
+    if (name === "serviciosIds") {
       const valores = typeof value === 'string' ? value.split(',') : value;
       setFormData({ ...formData, [name]: valores.map(Number) });
     } else {
@@ -105,11 +112,35 @@ export function cotizacionManager(){
       const servElegido = servicios.find(s => s.id === id);
       if (servElegido) total += Number(servElegido.precio || 0);
     });
-    formData.articulosIds.forEach(id => {
-      const articuloElegido = articulos.find(a => a.id === id);
-      if (articuloElegido) total += Number(articuloElegido.precio || 0);
-    });
+    total += Number(formData.articulosTotal || 0);
+    total += Number(formData.vehiculoTotal || 0);
     return total;
+  };
+
+  const manejarSeleccionArticulos = ({ articuloIds, total }) => {
+    setFormData((actual) => ({
+      ...actual,
+      articulosIds: articuloIds,
+      articulosTotal: total,
+    }));
+  };
+
+  const manejarSeleccionVehiculo = ({ vehiculoId, total }) => {
+    setFormData((actual) => ({
+      ...actual,
+      vehiculoId,
+      vehiculoTotal: total,
+    }));
+  };
+
+  const quitarArticuloSeleccionado = (articuloId) => {
+    const articulosIds = formData.articulosIds.filter((id) => id !== articuloId);
+    const articulosTotal = articulosIds.reduce((total, id) => {
+      const articulo = articulos.find((item) => item.id === id);
+      return total + Number(articulo?.precio || 0);
+    }, 0);
+
+    setFormData((actual) => ({ ...actual, articulosIds, articulosTotal }));
   };
 
   const iniciarAlta = () => {
@@ -117,6 +148,8 @@ export function cotizacionManager(){
     setFormData(formVacio);
     setErrorForm(null);
     setMostrarAlta(true);
+    setMostrarSelectorArticulos(false);
+    setMostrarSelectorVehiculo(false);
   };
 
   const iniciarEdicion = (cotizacion) => {
@@ -129,13 +162,22 @@ export function cotizacionManager(){
     const aIds = Array.isArray(cotizacion.cotizacionesArticulos)
       ? cotizacion.cotizacionesArticulos.map(ca => ca.articuloId || ca.articulo?.id).filter(Boolean)
       : [];
+    const articulosTotal = Array.isArray(cotizacion.cotizacionesArticulos)
+      ? cotizacion.cotizacionesArticulos.reduce((total, ca) => {
+          const articulo = ca.articulo || articulos.find((item) => item.id === ca.articuloId);
+          return total + Number(articulo?.precio || 0) * Number(ca.cantidadAsignada || 1);
+        }, 0)
+      : 0;
 
     setFormData({
       fecha: cotizacion.fecha ? new Date(cotizacion.fecha).toISOString().split("T")[0] : "",
       cantidadPersonas: cotizacion.cantidadPersonas || "",
       localId: cotizacion.localId || "",
+      vehiculoId: cotizacion.vehiculoId || "",
+      vehiculoTotal: Number(cotizacion.vehiculo?.precio || 0),
       serviciosIds: sIds,
       articulosIds: aIds,
+      articulosTotal,
     });
     
     setErrorForm(null);
@@ -147,6 +189,8 @@ export function cotizacionManager(){
     setEditandoId(null);
     setFormData(formVacio);
     setErrorForm(null);
+    setMostrarSelectorArticulos(false);
+    setMostrarSelectorVehiculo(false);
   };
 
   const handleSubmit = async (e) => {
@@ -157,6 +201,7 @@ export function cotizacionManager(){
     const datosCotizacion = {
       fecha: formData.fecha ? new Date(formData.fecha).toISOString() : undefined,
       localId: Number(formData.localId),
+      vehiculoId: formData.vehiculoId ? Number(formData.vehiculoId) : null,
       cantidadPersonas: Number(formData.cantidadPersonas),
       valorTotal: calcularTotal(), 
       ...(editandoId ? {} : { abono: 0 }),
@@ -174,11 +219,23 @@ export function cotizacionManager(){
       }
 
       const cotizacionId = editandoId || res.data.id;
+      const cotActual = editandoId
+        ? cotizaciones.find((cotizacion) => cotizacion.id === editandoId)
+        : null;
+      const articulosAnteriores = cotActual?.cotizacionesArticulos || [];
+      const articulosIdsAnteriores = new Set(
+        articulosAnteriores.map((relacion) => relacion.articuloId || relacion.articulo?.id)
+      );
+      const articulosAEliminar = articulosAnteriores.filter((relacion) => {
+        const articuloId = relacion.articuloId || relacion.articulo?.id;
+        return !formData.articulosIds.includes(articuloId);
+      });
+      const articulosACrear = formData.articulosIds.filter(
+        (articuloId) => !articulosIdsAnteriores.has(articuloId)
+      );
 
       // Si estamos editando, limpiamos las relaciones anteriores en las tablas intermedias
       if (editandoId) {
-        const cotActual = cotizaciones.find(c => c.id === editandoId);
-        
         if (cotActual?.cotizacionesServicios?.length > 0) {
           await Promise.all(
             cotActual.cotizacionesServicios.map(cs => 
@@ -187,9 +244,9 @@ export function cotizacionManager(){
           );
         }
 
-        if (cotActual?.cotizacionesArticulos?.length > 0) {
+        if (articulosAEliminar.length > 0) {
           await Promise.all(
-            cotActual.cotizacionesArticulos.map(ca => 
+            articulosAEliminar.map(ca => 
               axios.delete(`/cotizaciones-articulos/${ca.id}`)
             )
           );
@@ -209,9 +266,9 @@ export function cotizacionManager(){
       }
 
       // Guardamos los nuevos artículos seleccionados en la tabla intermedia
-      if (formData.articulosIds.length > 0) {
+      if (articulosACrear.length > 0) {
         await Promise.all(
-          formData.articulosIds.map(articuloId =>
+          articulosACrear.map(articuloId =>
             axios.post("/cotizaciones-articulos", {
               cotizacionId,
               articuloId,
@@ -315,24 +372,35 @@ export function cotizacionManager(){
           </Select>
         </FormControl>
 
-        <FormControl size="small" fullWidth>
-          <InputLabel id="articulos-label">Artículos</InputLabel>
-          <Select
-            labelId="articulos-label"
-            multiple
-            name="articulosIds"
-            value={formData.articulosIds}
-            onChange={handleChange}
-            input={<OutlinedInput label="Artículos" />}
-            renderValue={(selected) => `${selected.length} artículo(s)`}
+        <Box sx={{ display: "grid", gap: 1 }}>
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => setMostrarSelectorArticulos(true)}
           >
-            {articulos.map((articulo) => (
-              <MenuItem key={articulo.id} value={articulo.id}>
-                {articulo.nombre} (${articulo.precio?.toLocaleString("es-CL")})
-              </MenuItem>
-            ))}
-          </Select>
-        </FormControl>
+            Seleccionar artículos ({formData.articulosIds.length})
+          </Button>
+        </Box>
+
+        <Box sx={{ display: "grid", gap: 1 }}>
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => setMostrarSelectorVehiculo(true)}
+          >
+            {formData.vehiculoId ? "Cambiar vehículo" : "Seleccionar vehículo"}
+          </Button>
+          {formData.vehiculoId && (
+            <Chip
+              label={`Vehículo #${formData.vehiculoId} · $${Number(formData.vehiculoTotal).toLocaleString("es-CL")}`}
+              onDelete={() => setFormData((actual) => ({
+                ...actual,
+                vehiculoId: "",
+                vehiculoTotal: 0,
+              }))}
+            />
+          )}
+        </Box>
 
         <TextField
           label="Cantidad de personas"
@@ -385,7 +453,13 @@ export function cotizacionManager(){
               {formData.articulosIds.map((id) => {
                 const articuloObj = articulos.find((a) => a.id === id);
                 return articuloObj ? (
-                  <Chip key={id} label={articuloObj.nombre} size="small" color="secondary" />
+                  <Chip
+                    key={id}
+                    label={articuloObj.nombre}
+                    size="small"
+                    color="secondary"
+                    onDelete={() => quitarArticuloSeleccionado(id)}
+                  />
                 ) : null;
               })}
             </Box>
@@ -495,7 +569,7 @@ export function cotizacionManager(){
                   <TableRow>
                     <TableCell><strong>ID</strong></TableCell>
                     <TableCell><strong>Local</strong></TableCell>
-                    <TableCell><strong>Extras (Serv./Art.)</strong></TableCell> 
+                    <TableCell><strong>Extras (Serv./Art./Veh.)</strong></TableCell>
                     <TableCell align="center"><strong>Personas</strong></TableCell>
                     <TableCell align="right"><strong>Total / Abono</strong></TableCell>
                     <TableCell align="center"><strong>Fecha</strong></TableCell>
@@ -515,6 +589,9 @@ export function cotizacionManager(){
                         .filter(Boolean)
                         .join(", ");
                     }
+                    const nombreVehiculo = cotizacion.vehiculo
+                      ? `${cotizacion.vehiculo.marca} ${cotizacion.vehiculo.modelo} (${cotizacion.vehiculo.patente})`
+                      : "";
 
                     let nombresArticulos = "";
                     if (cotizacion.cotizacionesArticulos && cotizacion.cotizacionesArticulos.length > 0) {
@@ -541,6 +618,9 @@ export function cotizacionManager(){
                                 </Typography>
                                 <Typography variant="body2" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                                     <Box component="span" sx={{ fontWeight: 'bold', color: 'secondary.main' }}>A:</Box> {nombresArticulos || "—"}
+                                </Typography>
+                                <Typography variant="body2" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                    <Box component="span" sx={{ fontWeight: 'bold', color: 'success.main' }}>V:</Box> {nombreVehiculo || "—"}
                                 </Typography>
                             </TableCell>
 
@@ -592,6 +672,17 @@ export function cotizacionManager(){
           )}
         </Box>
       )}
+      <InventarioSelector
+        open={mostrarSelectorArticulos}
+        onClose={() => setMostrarSelectorArticulos(false)}
+        onConfirm={manejarSeleccionArticulos}
+        initialSelectedIds={formData.articulosIds}
+      />
+      <VehiculoSelector
+        open={mostrarSelectorVehiculo}
+        onClose={() => setMostrarSelectorVehiculo(false)}
+        onConfirm={manejarSeleccionVehiculo}
+      />
     </Box>
   );
 }
