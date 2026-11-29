@@ -211,3 +211,15 @@ model Valoracion {
   @@index([eventoId])
   @@map("valoraciones")
 }
+
+model Pago {
+  id              Int      @id @default(autoincrement())
+  tarjetaId       Int
+  cotizacionId    Int
+  monto           Int
+
+  tarjeta         Tarjeta @relation(fields: [tarjetaId], references: [id])
+  cotizacion      Cotizacion  @relation(fields: [cotizacionId], references: [id])
+
+  createdAt       DateTime @default(now())
+}
