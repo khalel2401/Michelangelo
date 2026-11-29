@@ -2,9 +2,7 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Chip from "@mui/material/Chip";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import Paper from "@mui/material/Paper";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
@@ -28,13 +26,21 @@ import {
 } from "../../Services/inventarioS.js";
 import { InventarioSelector } from "./inventarioSelector.jsx";
 
-const URL_IMAGEN_ARTICULO_DEFAULT = "/ErrorCat.png";
+const URL_IMAGEN_ARTICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
 
 const articuloFormVacio = {
     nombre: "",
     cantidad: "",
-    enUso: true
+    enUso: "0",
+    precio: "0",
+    imagen: "",
 };
+
+const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+    maximumFractionDigits: 2,
+}).format(precio);
 
 const botonConBrillo = (color = "primary") => (theme) => ({
     boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
@@ -106,7 +112,10 @@ function getComparator(order, orderBy) {
 
 export function inventarioManager(){
     const [articulos, setArticulos] = useState([]);
-    const [idsSeleccionadosPrueba, setIdsSeleccionadosPrueba] = useState([]);
+    const [seleccionInventarioPrueba, setSeleccionInventarioPrueba] = useState({
+        articuloIds: [],
+        total: 0,
+    });
     const [mostrarSelector, setMostrarSelector] = useState(false);
     const [orden, setOrden] = useState("asc");
     const [ordenPor, setOrdenPor] = useState("nombre");
@@ -161,11 +170,8 @@ export function inventarioManager(){
     }
 
     const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-            setFormData({
-            ...formData,
-            [name]: type === "checkbox" ? checked : value,
-        });
+        const { name, value } = e.target;
+        setFormData((actual) => ({ ...actual, [name]: value }));
     };
 
     const abrirCrear = () => {
@@ -179,8 +185,10 @@ export function inventarioManager(){
         setEditandoId(articulo.id);
         setFormData({
             nombre: articulo.nombre,
-            cantidad: articulo.cantidad,
-            enUso: articulo.enUso
+            cantidad: String(articulo.cantidad),
+            enUso: String(articulo.enUso),
+            precio: String(articulo.precio),
+            imagen: articulo.imagen,
         });
         setErrorForm(null);
     };
@@ -200,6 +208,9 @@ export function inventarioManager(){
         const datosArticulo = {
             ...formData,
             cantidad: Number(formData.cantidad),
+            enUso: Number(formData.enUso),
+            precio: Number(formData.precio),
+            imagen: formData.imagen.trim(),
         };
 
         try {
@@ -255,24 +266,43 @@ export function inventarioManager(){
                 size="small"
             />
             <TextField
-                label="Cantidad"
+                label="Cantidad total"
                 name="cantidad"
                 type="number"
-                inputProps={{ min: 0, step: "any" }}
+                inputProps={{ min: 1, step: 1 }}
                 value={formData.cantidad}
                 onChange={handleChange}
                 required
                 size="small"
             />
-            <FormControlLabel
-                control={
-                    <Checkbox
-                        name="enUso"
-                        checked={formData.enUso}
-                        onChange={handleChange}
-                    />
-                }
-                label="En uso"
+            <TextField
+                label="Cantidad en uso"
+                name="enUso"
+                type="number"
+                inputProps={{ min: 0, max: formData.cantidad || undefined, step: 1 }}
+                value={formData.enUso}
+                onChange={handleChange}
+                required
+                size="small"
+            />
+            <TextField
+                label="Precio"
+                name="precio"
+                type="number"
+                inputProps={{ min: 0, step: "0.01" }}
+                value={formData.precio}
+                onChange={handleChange}
+                required
+                size="small"
+            />
+            <TextField
+                label="URL de imagen"
+                name="imagen"
+                type="url"
+                value={formData.imagen}
+                onChange={handleChange}
+                required
+                size="small"
             />
             <Box sx={{ display: "flex", gap: 1 }}>
                 <Button type="submit" variant="contained" disabled={guardando} sx={botonConBrillo()}>
@@ -295,8 +325,8 @@ export function inventarioManager(){
                     Prueba del selector de inventario
                 </Typography>
                 <TextField
-                    label="IDs devueltos"
-                    value={JSON.stringify(idsSeleccionadosPrueba)}
+                    label="Selección devuelta"
+                    value={JSON.stringify(seleccionInventarioPrueba)}
                     slotProps={{ input: { readOnly: true } }}
                     multiline
                     minRows={2}
@@ -305,8 +335,8 @@ export function inventarioManager(){
                 <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1.5 }}>
                     <Button
                         variant="outlined"
-                        onClick={() => setIdsSeleccionadosPrueba([])}
-                        disabled={idsSeleccionadosPrueba.length === 0}
+                        onClick={() => setSeleccionInventarioPrueba({ articuloIds: [], total: 0 })}
+                        disabled={seleccionInventarioPrueba.articuloIds.length === 0}
                     >
                         Clear
                     </Button>
@@ -331,11 +361,12 @@ export function inventarioManager(){
                                     { id: "nombre", label: "Artículo" },
                                     { id: "imagen", label: "Imagen", sortable: false },
                                     { id: "cantidad", label: "Cantidad" },
+                                    { id: "precio", label: "Precio" },
                                     { id: "enUso", label: "Estado" },
                                 ].map((columna) => columna.sortable === false ? (
                                     <TableCell key={columna.id} align="center">{columna.label}</TableCell>
                                 ) : (
-                                    <TableCell key={columna.id} align={columna.id === "cantidad" ? "right" : "left"} sortDirection={ordenPor === columna.id ? orden : false}>
+                                    <TableCell key={columna.id} align={["cantidad", "precio"].includes(columna.id) ? "right" : "left"} sortDirection={ordenPor === columna.id ? orden : false}>
                                         <TableSortLabel
                                             active={ordenPor === columna.id}
                                             direction={ordenPor === columna.id ? orden : "asc"}
@@ -360,7 +391,7 @@ export function inventarioManager(){
                                 if (editandoEsteArticulo) {
                                     return (
                                         <TableRow key={articulo.id}>
-                                            <TableCell colSpan={5}>
+                                            <TableCell colSpan={6}>
                                                 {renderFormulario(true)}
                                             </TableCell>
                                         </TableRow>
@@ -373,13 +404,20 @@ export function inventarioManager(){
                                             {articulo.nombre}
                                         </TableCell>
                                         <TableCell align="center">
-                                            <ArticuloImagenPreview imageUrl={articulo.imagenUrl} />
+                                            <ArticuloImagenPreview imageUrl={articulo.imagen} />
                                         </TableCell>
                                         <TableCell align="right">{articulo.cantidad}</TableCell>
+                                        <TableCell align="right">{formatearPrecio(articulo.precio)}</TableCell>
                                         <TableCell>
                                             <Chip
-                                                label={articulo.enUso ? "En uso" : "No está en uso"}
-                                                color={articulo.enUso ? "success" : "default"}
+                                                label={`En uso: ${articulo.enUso} / ${articulo.cantidad}`}
+                                                color={
+                                                    articulo.enUso >= articulo.cantidad
+                                                        ? "error"
+                                                        : articulo.enUso > 0
+                                                            ? "success"
+                                                            : "default"
+                                                }
                                                 size="small"
                                             />
                                         </TableCell>
@@ -422,7 +460,7 @@ export function inventarioManager(){
             <InventarioSelector
                 open={mostrarSelector}
                 onClose={() => setMostrarSelector(false)}
-                onConfirm={setIdsSeleccionadosPrueba}
+                onConfirm={setSeleccionInventarioPrueba}
             />
         </Box>
     );

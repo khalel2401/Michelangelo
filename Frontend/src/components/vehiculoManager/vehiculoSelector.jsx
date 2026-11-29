@@ -18,6 +18,11 @@ import { getVehiculos } from "../../Services/vehiculoS.js";
 
 const URL_IMAGEN_VEHICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
 
+const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+}).format(precio);
+
 function ImagenVehiculo({ imageUrl, patente }) {
     const [imagenActual, setImagenActual] = useState(imageUrl || URL_IMAGEN_VEHICULO_DEFAULT);
 
@@ -107,11 +112,14 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
     }, [open]);
 
     const confirmarSeleccion = () => {
-        if (vehiculoSeleccionadoId === null) {
+        if (!vehiculoSeleccionado || !vehiculoSeleccionado.disponible) {
             return;
         }
 
-        onConfirm(vehiculoSeleccionadoId);
+        onConfirm({
+            vehiculoId: vehiculoSeleccionado.id,
+            total: Number(vehiculoSeleccionado.precio || 0),
+        });
         onClose();
     };
 
@@ -124,7 +132,7 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
             <DialogTitle>Seleccionar un vehículo</DialogTitle>
             <DialogContent dividers sx={{ overflowX: "hidden", px: { xs: 1.5, sm: 3 } }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                    Selecciona un vehículo y confirma para devolver su ID.
+                    Selecciona un vehículo y confirma para devolver su ID y el precio total.
                 </Typography>
 
                 {cargando && (
@@ -178,13 +186,16 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
                                             borderWidth: seleccionado ? 2 : 1,
                                         }}
                                     >
-                                        <ImagenVehiculo imageUrl={vehiculo.imagenUrl} patente={vehiculo.patente} />
+                                        <ImagenVehiculo imageUrl={vehiculo.imagen} patente={vehiculo.patente} />
                                         <CardContent sx={{ flexGrow: 1 }}>
                                             <Typography variant="subtitle1" component="h3" sx={{ overflowWrap: "anywhere" }}>
                                                 {vehiculo.marca} {vehiculo.modelo}
                                             </Typography>
                                             <Typography variant="body2" color="text.secondary">
                                                 Patente: {vehiculo.patente}
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Precio: {formatearPrecio(vehiculo.precio)}
                                             </Typography>
                                             <Chip
                                                 label={vehiculo.disponible ? "Disponible" : "No disponible"}
@@ -207,10 +218,17 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
                                             control={
                                                 <Radio
                                                     checked={seleccionado}
+                                                    disabled={!vehiculo.disponible}
                                                     onChange={() => setVehiculoSeleccionadoId(vehiculo.id)}
                                                 />
                                             }
-                                            label={seleccionado ? "Seleccionado" : "Elegir vehículo"}
+                                            label={
+                                                !vehiculo.disponible
+                                                    ? "No disponible"
+                                                    : seleccionado
+                                                        ? "Seleccionado"
+                                                        : "Elegir vehículo"
+                                            }
                                             sx={{
                                                 mx: 1,
                                                 mt: 0,
@@ -239,6 +257,9 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
                                     <Typography variant="body2" color="text.secondary">
                                         ID: {vehiculoSeleccionado.id}
                                     </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Precio total: {formatearPrecio(vehiculoSeleccionado.precio)}
+                                    </Typography>
                                 </>
                             ) : (
                                 <Typography variant="body2" color="text.secondary">
@@ -254,7 +275,7 @@ export function VehiculoSelector({ open, onClose, onConfirm }) {
                 <Button
                     variant="contained"
                     onClick={confirmarSeleccion}
-                    disabled={cargando || vehiculoSeleccionadoId === null}
+                    disabled={cargando || !vehiculoSeleccionado?.disponible}
                 >
                     Confirmar vehículo
                 </Button>
