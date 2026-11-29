@@ -16,9 +16,10 @@ import Eventos from "./pages/Eventos.jsx";
 import Cotizaciones from './pages/Cotizacion.jsx';
 import Vehiculos from './pages/Vehiculos.jsx';
 import UsersHome from './pages/UsersHome.jsx';
-import { getHomeRoute, isRouteAllowed, isValidRole, USER_ROLES } from './auth/roles.js';
+import { getHomeRoute, isValidRole, USER_ROLES } from './auth/roles.js';
 import Servicios from './pages/Servicios.jsx';
 import Valoraciones from './pages/Valoraciones.jsx';
+import MisCotizaciones from './pages/MisCotizaciones.jsx';
 import { haySesion, cerrarSesion } from './Services/sesionS.js';
 
 const routeFadeDuration = 180;
@@ -41,7 +42,7 @@ export default function App() {
     return isValidRole(storedRole) ? storedRole : null;
   });
   const [isLoggedIn, setIsLoggedIn] = React.useState(
-    () => Boolean(localStorage.getItem('token') && isValidRole(localStorage.getItem('role'))),
+    () => Boolean(haySesion() && isValidRole(localStorage.getItem('role'))),
   );
   const location = useLocation();
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -50,7 +51,7 @@ export default function App() {
 
   React.useEffect(() => {
     if (!role) {
-      localStorage.removeItem('token');
+      cerrarSesion();
       localStorage.removeItem('role');
     }
   }, [role]);
@@ -116,13 +117,18 @@ export default function App() {
           </ProtectedRoute>
         } />
         <Route path="/eventos" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Eventos />
           </ProtectedRoute>
         } />
         <Route path="/cotizaciones" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Cotizaciones />
+          </ProtectedRoute>
+        } />
+        <Route path="/mis-cotizaciones" element={
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
+            <MisCotizaciones />
           </ProtectedRoute>
         } />
         <Route path="/inventario" element={
@@ -165,6 +171,8 @@ export default function App() {
       <MiniDrawer
         role={role}
         onLogout={() => {
+          cerrarSesion();
+          localStorage.removeItem('role');
           setRole(null);
           setIsLoggedIn(false);
         }}

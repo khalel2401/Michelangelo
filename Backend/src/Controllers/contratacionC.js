@@ -15,6 +15,9 @@ export const crearContratacion = async (req, res) => {
         const nuevaContratacion = await contratacionService.crearContratacion(contratacionData);
         res.status(201).json(nuevaContratacion);
     } catch (error) {
+        if (error instanceof contratacionService.PersonalYaAsignadoEseDiaError) {
+            return res.status(409).json({ mensaje: error.message });
+        }
         res.status(500).json({ mensaje: "Error interno del servidor", error: error.message });
     }
 }

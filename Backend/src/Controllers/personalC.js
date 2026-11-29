@@ -1,5 +1,25 @@
 import * as personalService from "../Services/personalS.js";
 
+const responderErrorPersonal = (res, err) => {
+    const target = err.meta?.target;
+    const telefonoDuplicado =
+        err instanceof personalService.TelefonoDuplicadoError ||
+        (err.code === "P2002" &&
+            (Array.isArray(target) ? target.includes("telefono") : String(target).includes("telefono")));
+
+    if (telefonoDuplicado) {
+        return res.status(409).json({
+            detalles: [{
+                campo: "telefono",
+                mensaje: "Este número de teléfono ya está registrado.",
+            }],
+        });
+    }
+
+    console.error(err);
+    return res.status(500).json({ message: "Error interno del servidor" });
+};
+
 export const getPersonal = async (req, res) => {
     try {
         const personal = await personalService.getAllPersonal();
@@ -38,15 +58,11 @@ export const getPersonalPorNombre = async (req, res) => {
 
 export const crearPersonal = async (req, res) => {
     const personalData = req.body;
-    console.log("hola papus");
     try {
-        console.log("hola papus");
-
         const nuevoPersonal = await personalService.createPersonal(personalData);
         res.status(201).json(nuevoPersonal);
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Error interno del servidor" });
+        responderErrorPersonal(res, err);
     }
 };
 
@@ -60,8 +76,7 @@ export const actualizarPersonal = async (req, res) => {
         }
         res.status(200).json(personalActualizado);
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Error interno del servidor" });
+        responderErrorPersonal(res, err);
     }
 };
 

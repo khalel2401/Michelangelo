@@ -4,8 +4,29 @@ export const obtenerCotizaciones = async () => {
   return await prisma.cotizacion.findMany({
     include: {
       local: true,
+      usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
       cotizacionesServicios: {
         include: { servicio: true },
+      },
+      cotizacionesArticulos: {
+        include: { articulo: true },
+      },
+      evento: true,
+    },
+  });
+};
+
+export const obtenerCotizacionesPorUsuario = async (usuarioId) => {
+  return await prisma.cotizacion.findMany({
+    where: { usuarioId: parseInt(usuarioId) },
+    include: {
+      local: true,
+      usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
+      cotizacionesServicios: {
+        include: { servicio: true },
+      },
+      cotizacionesArticulos: {
+        include: { articulo: true },
       },
       evento: true,
     },
@@ -17,8 +38,12 @@ export const obtenerCotizacionPorId = async (id) => {
     where: { id: parseInt(id) },
     include: {
       local: true,
+      usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
       cotizacionesServicios: {
         include: { servicio: true },
+      },
+      cotizacionesArticulos: {
+        include: { articulo: true },
       },
       evento: true,
     },
@@ -29,11 +54,10 @@ export const crearCotizacion = async (cotizacionData) => {
   return await prisma.cotizacion.create({
     data: cotizacionData,
     include: {
-      cotizacionesServicios: {
-        include: {
-          servicio: true,
-        },
-      },
+      local: true,
+      usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
+      cotizacionesServicios: { include: { servicio: true } },
+      cotizacionesArticulos: { include: { articulo: true } },
     },
   });
 };
@@ -43,11 +67,10 @@ export const actualizarCotizacion = async (id, cotizacionData) => {
     where: { id: parseInt(id) },
     data: cotizacionData,
     include: {
-      cotizacionesServicios: {
-        include: {
-          servicio: true,
-        },
-      },
+      local: true,
+      usuario: { select: { id: true, nombre: true, apellido: true, email: true } },
+      cotizacionesServicios: { include: { servicio: true } },
+      cotizacionesArticulos: { include: { articulo: true } },
     },
   });
 };

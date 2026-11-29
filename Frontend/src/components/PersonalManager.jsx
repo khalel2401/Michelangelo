@@ -42,11 +42,30 @@ const campoNumero = {
   inputProps: { min: 0, max: 5, step: 1 },
 };
 
+const fechaActualLocal = () => {
+  const fecha = new Date();
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+  const dia = String(fecha.getDate()).padStart(2, "0");
+  return `${anio}-${mes}-${dia}`;
+};
+
+const obtenerDiaEvento = (evento) => String(evento?.fecha ?? "").slice(0, 10);
+
+const obtenerEventoDeAsignacion = (asignacion, eventos) =>
+  asignacion.evento ||
+  eventos.find(
+    (evento) =>
+      String(evento.id) ===
+      String(asignacion.id_evento ?? asignacion.evento?.id),
+  );
+
 export default function PersonalManager() {
   const [personas, setPersonas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [errorFormulario, setErrorFormulario] = useState(null);
+  const [erroresCampos, setErroresCampos] = useState({});
   const [personaEditandoId, setPersonaEditandoId] = useState(null);
   const [formulario, setFormulario] = useState(personaVacia);
   const [mostrarAlta, setMostrarAlta] = useState(false);
@@ -64,7 +83,7 @@ export default function PersonalManager() {
   const [asignacion, setAsignacion] = useState({
     idPersonal: "",
     idEvento: "",
-    fechaContratacion: "",
+    fechaContratacion: fechaActualLocal(),
     salario: "",
   });
   const [guardandoAsignacion, setGuardandoAsignacion] = useState(false);
@@ -117,6 +136,11 @@ export default function PersonalManager() {
   const cambiarCampo = (event) => {
     const { name, value } = event.target;
     setFormulario((actual) => ({ ...actual, [name]: value }));
+    setErroresCampos((actuales) => {
+      const { [name]: _errorCampo, ...restantes } = actuales;
+      return restantes;
+    });
+    setErrorFormulario(null);
   };
 
   const iniciarEdicion = (persona) => {
@@ -128,6 +152,7 @@ export default function PersonalManager() {
     });
     setPersonaEditandoId(persona.id);
     setErrorFormulario(null);
+    setErroresCampos({});
     setMostrarAlta(false);
   };
 
@@ -135,6 +160,7 @@ export default function PersonalManager() {
     setPersonaEditandoId(null);
     setFormulario(personaVacia);
     setErrorFormulario(null);
+    setErroresCampos({});
   };
 
   const iniciarAlta = () => {
@@ -152,6 +178,7 @@ export default function PersonalManager() {
     event.preventDefault();
     setGuardando(true);
     setErrorFormulario(null);
+    setErroresCampos({});
 
     const datos = {
       nombre: formulario.nombre.trim(),
@@ -166,7 +193,12 @@ export default function PersonalManager() {
         : await crearPersonal(datos);
 
       if (!resultado.success) {
-        throw new Error(resultado.message);
+        if (Object.keys(resultado.fieldErrors ?? {}).length > 0) {
+          setErroresCampos(resultado.fieldErrors);
+        } else {
+          setErrorFormulario(resultado.message || "No se pudo guardar el personal");
+        }
+        return;
       }
 
       if (personaEditandoId) {
@@ -221,8 +253,23 @@ export default function PersonalManager() {
         String(item.id_personal ?? item.personal?.id) === asignacion.idPersonal &&
         String(item.id_evento ?? item.evento?.id) === asignacion.idEvento,
     );
-    if (yaAsignado) {
-      setErrorFormularioAsignacion("Este personal ya está asignado a ese evento.");
+    const eventoSeleccionado = eventos.find(
+      (evento) => String(evento.id) === asignacion.idEvento,
+    );
+    const asignadoEseDia = asignaciones.some((item) => {
+      if (String(item.id_personal ?? item.personal?.id) !== asignacion.idPersonal) {
+        return false;
+      }
+
+      const eventoAsignado = obtenerEventoDeAsignacion(item, eventos);
+      return obtenerDiaEvento(eventoAsignado) === obtenerDiaEvento(eventoSeleccionado);
+    });
+    if (yaAsignado || asignadoEseDia) {
+      setErrorFormularioAsignacion(
+        yaAsignado
+          ? "Este personal ya está asignado a ese evento."
+          : "Este personal ya tiene una asignación para un evento en ese día.",
+      );
       setGuardandoAsignacion(false);
       return;
     }
@@ -242,7 +289,7 @@ export default function PersonalManager() {
       setAsignacion({
         idPersonal: "",
         idEvento: "",
-        fechaContratacion: "",
+        fechaContratacion: fechaActualLocal(),
         salario: "",
       });
     } else {
@@ -256,7 +303,7 @@ export default function PersonalManager() {
   const quitarAsignacion = async (item) => {
     if (
       !window.confirm(
-        `¿Quieres quitar a ${item.personal?.nombre || "este personal"} del evento "${item.evento?.local || "seleccionado"}"?`,
+        `¿Quieres quitar a ${item.personal?.nombre || "este personal"} del evento "${item.evento?.nombre || item.evento?.local || "seleccionado"}"?`,
       )
     ) {
       return;
@@ -289,6 +336,8 @@ export default function PersonalManager() {
       required={required}
       size="small"
       fullWidth
+      error={Boolean(erroresCampos[name])}
+      helperText={erroresCampos[name]}
       {...extra}
     />
   );
@@ -311,7 +360,7 @@ export default function PersonalManager() {
   });
 
   const formularioPersona = (modo) => (
-    <Box component="form" onSubmit={guardarPersona} sx={{ display: "grid", gap: 1.5 }}>
+    <Box component="form" noValidate onSubmit={guardarPersona} sx={{ display: "grid", gap: 1.5 }}>
       <Typography variant="h6" component="h3">
         {modo === "editar" ? "Editar personal" : "Agregar personal"}
       </Typography>
@@ -561,9 +610,18 @@ export default function PersonalManager() {
                       String(item.id_personal ?? item.personal?.id) === asignacion.idPersonal &&
                       String(item.id_evento ?? item.evento?.id) === String(evento.id),
                   );
+                  const asignadoEseDia = Boolean(asignacion.idPersonal) && asignaciones.some((item) => {
+                    if (String(item.id_personal ?? item.personal?.id) !== asignacion.idPersonal) {
+                      return false;
+                    }
+
+                    const eventoAsignado = obtenerEventoDeAsignacion(item, eventos);
+                    return obtenerDiaEvento(eventoAsignado) === obtenerDiaEvento(evento);
+                  });
+                  const bloqueado = duplicado || asignadoEseDia;
                   return (
-                    <MenuItem key={evento.id} value={String(evento.id)} disabled={duplicado}>
-                      {evento.local} · {formatearFecha(evento.fecha)}{duplicado ? " (ya asignado)" : ""}
+                    <MenuItem key={evento.id} value={String(evento.id)} disabled={bloqueado}>
+                      {evento.nombre || evento.local || `Evento ${evento.id}`} · {formatearFecha(evento.fecha)}{duplicado ? " (ya asignado)" : asignadoEseDia ? " (ya tiene evento ese día)" : ""}
                     </MenuItem>
                   );
                 })}
@@ -574,6 +632,7 @@ export default function PersonalManager() {
                 type="date"
                 value={asignacion.fechaContratacion}
                 onChange={cambiarAsignacion}
+                required
                 size="small"
                 slotProps={{ inputLabel: { shrink: true } }}
               />
