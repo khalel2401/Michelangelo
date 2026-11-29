@@ -17,7 +17,6 @@ import {
 } from "../Schemas/pagoSch.js";
 import { validateSchema } from "../Middlewares/validarM.js";
 import { verificarAuth } from "../Middlewares/authM.js";
-import { verificarAuth } from "../Middlewares/authM.js";
 
 const router = Router();
 
