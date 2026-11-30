@@ -13,9 +13,11 @@ export const ADMIN_ROUTES = [
 ];
 
 export const CLIENTE_ROUTES = [
+  '/locales',
   '/cotizaciones',
   '/mis-cotizaciones',
   '/eventos',
+  '/servicios',
 ];
 
 export const EXTERNO_RUTES = [
