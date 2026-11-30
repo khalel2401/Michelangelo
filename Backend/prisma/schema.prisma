@@ -36,6 +36,7 @@ model Local {
   aforo          Int
   direccion      String
   disponibilidad Boolean @default(true)
+  imagen         String  @db.VarChar(2048)
 
   cotizaciones Cotizacion[]
 
