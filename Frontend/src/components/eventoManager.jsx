@@ -13,7 +13,16 @@ import { getEventos, crearEvento, actualizarEvento, borrarEvento } from "../Serv
 const formVacio = {
   nombre: "",
   cotizacionId: "",
+  estado: "preparacion",
 };
+
+function obtenerRolUsuario() {
+  const rawRol =
+    localStorage.getItem("rol") ||
+    localStorage.getItem("role") ||
+    "";
+  return String(rawRol).trim().toLowerCase();
+}
 
 const botonConBrillo = (color = "primary") => (theme) => ({
   boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
@@ -25,6 +34,9 @@ const botonConBrillo = (color = "primary") => (theme) => ({
 });
 
 export function eventoManager() {
+  const rolUsuario = obtenerRolUsuario();
+  const esAdmin = rolUsuario === "admin";
+
   const [eventos, setEventos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -66,6 +78,7 @@ export function eventoManager() {
   };
 
   const abrirCrear = () => {
+    if (!esAdmin) return;
     setEditandoId(null);
     setFormData(formVacio);
     setErrorForm(null);
@@ -73,6 +86,7 @@ export function eventoManager() {
   };
 
   const abrirEditar = (evento) => {
+    if (!esAdmin) return;
     setEditandoId(evento.id);
     setFormData({
       nombre: evento.nombre,
@@ -90,6 +104,8 @@ export function eventoManager() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!esAdmin) return;
+
     setGuardando(true);
     setErrorForm(null);
 
@@ -123,6 +139,7 @@ export function eventoManager() {
   };
 
   const handleEliminar = async (id) => {
+    if (!esAdmin) return;
     const confirmar = window.confirm("¿Seguro que quieres eliminar este evento?");
     if (!confirmar) return;
 
@@ -177,107 +194,191 @@ export function eventoManager() {
 
   return (
     <Box sx={{ width: "100%", py: 2 }}>
-      <Typography variant="h4" component="h2" align="center" gutterBottom>
-        Eventos
-      </Typography>
-      {cargando && <Typography role="status" align="center">Cargando eventos...</Typography>}
-      {error && <Alert severity="error" sx={{ maxWidth: 700, mx: "auto", mb: 2 }}>{error}</Alert>}
-
-      {!cargando && !error && eventos.length === 0 && (
-        <Typography align="center" sx={{ mb: 2 }}>No existen eventos.</Typography>
-      )}
-
-      {!cargando && !error && eventos.length > 0 && (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 340px))",
-            justifyContent: "center",
-            alignItems: "stretch",
-            gap: 3,
-            mb: 3,
-          }}
-        >
-          {eventos.map((evento) => {
-            const editandoEsteEvento = editandoId === evento.id;
-
-            return (
-              <Card
-                key={evento.id}
-                variant="outlined"
-                sx={(theme) => ({
-                  width: "100%",
-                  aspectRatio: editandoEsteEvento ? "auto" : "1 / 1",
-                  minHeight: editandoEsteEvento ? 0 : 300,
-                  display: "flex",
-                  flexDirection: "column",
-                  borderRadius: 3,
-                  border: `1px solid ${theme.palette.brand.crimson}`,
-                  boxShadow: `0 2px 8px ${alpha(theme.palette.brand.crimson, 0.16)}`,
-                  animation: "eventoFadeIn 450ms ease-out both",
-                  "@keyframes eventoFadeIn": {
-                    from: { opacity: 0 },
-                    to: { opacity: 1 },
-                  },
-                  "@media (prefers-reduced-motion: reduce)": {
-                    animation: "none",
-                  },
-                  transition: "box-shadow 180ms ease, transform 180ms ease",
-                  "&:hover": {
-                    boxShadow: `0 0 20px ${alpha(theme.palette.brand.crimson, 0.55)}`,
-                    transform: "translateY(-4px)",
-                  },
-                })}
-              >
-                <CardContent sx={{ p: 2.5, display: "flex", flex: 1, flexDirection: "column" }}>
-                  {editandoEsteEvento ? (
-                    renderFormulario(true)
-                  ) : (
-                    <>
-                      <Typography variant="h5" component="h3" gutterBottom>
-                        {evento.nombre}
-                      </Typography>
-                      <Box sx={{ display: "grid", gap: 1, flex: 1 }}>
-                        <Typography>
-                          <strong>Fecha:</strong> {evento.fecha ? evento.fecha.split("T")[0] : ""}
-                        </Typography>
-                        <Typography>
-                          <strong>Cotización ID:</strong> #{evento.cotizacionId}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ display: "flex", gap: 1, mt: 2, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
-                        <Button size="small" variant="outlined" onClick={() => abrirEditar(evento)} sx={botonConBrillo()}>
-                          Editar
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          variant="outlined"
-                          onClick={() => handleEliminar(evento.id)}
-                          disabled={eliminandoId === evento.id}
-                          sx={botonConBrillo("error")}
-                        >
-                          {eliminandoId === evento.id ? "Eliminando..." : "Eliminar"}
-                        </Button>
-                      </Box>
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        <Box>
+          <Typography variant="h4" component="h2">
+            Eventos
+          </Typography>
+          <Typography color="text.secondary">
+            {esAdmin
+              ? "Administra los eventos y estados."
+              : "Consulta los eventos y sus estados."}
+          </Typography>
         </Box>
+        {esAdmin && !mostrarForm && editandoId === null && (
+          <Button variant="contained" onClick={abrirCrear}>
+            Agregar Evento
+          </Button>
+        )}
+      </Box>
+
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
+      {esAdmin && mostrarForm && (
+        <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2 }}>
+          {renderFormulario("crear")}
+        </Paper>
       )}
 
-      {mostrarForm ? (
-        <Paper variant="outlined" sx={{ maxWidth: 500, mx: "auto", p: 3, borderRadius: 3 }}>
-          {renderFormulario(false)}
+      {cargando ? (
+        <Typography role="status">Cargando eventos...</Typography>
+      ) : !error && eventos.length === 0 ? (
+        <Paper variant="outlined" sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
+          <Typography>No existen eventos registrados todavía.</Typography>
         </Paper>
-      ) : (
-        <Box sx={{ display: "flex", justifyContent: "center" }}>
-          <Button variant="contained" onClick={abrirCrear} sx={botonConBrillo()}>
-            Agregar nuevo evento
-          </Button>
+      ) : !error && (
+        <Box sx={{ display: "grid", gap: 1.5 }}>
+          <Paper variant="outlined" sx={{ px: 1.5, py: 0.5, borderRadius: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <Typography variant="body2" color="text.secondary">
+                Filtro: {eventosFiltrados.length} de {eventos.length} eventos
+              </Typography>
+              <IconButton
+                onClick={() => setMostrarFiltros((actual) => !actual)}
+                color={
+                  mostrarFiltros || busquedaUsuarioId || filtroEstado !== "todos" || filtroFecha
+                    ? "primary"
+                    : "default"
+                }
+              >
+                <FilterListIcon />
+              </IconButton>
+            </Box>
+            <Collapse in={mostrarFiltros}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
+                  gap: 1.5,
+                  pb: 1.5,
+                }}
+              >
+                <TextField
+                  label="Buscar por ID de Usuario"
+                  value={busquedaUsuarioId}
+                  onChange={(e) => setBusquedaUsuarioId(e.target.value)}
+                  size="small"
+                  fullWidth
+                />
+                <TextField
+                  select
+                  label="Estado"
+                  value={filtroEstado}
+                  onChange={(e) => setFiltroEstado(e.target.value)}
+                  size="small"
+                  fullWidth
+                >
+                  <MenuItem value="todos">Todos</MenuItem>
+                  <MenuItem value="preparacion">Preparación</MenuItem>
+                  <MenuItem value="en_proceso">En proceso</MenuItem>
+                  <MenuItem value="finalizado">Finalizado</MenuItem>
+                  <MenuItem value="cancelado">Cancelado</MenuItem>
+                  <MenuItem value="pendiente">Pendiente</MenuItem>
+                  <MenuItem value="aprobada">Aprobada</MenuItem>
+                </TextField>
+                <TextField
+                  label="Fecha"
+                  type="date"
+                  value={filtroFecha}
+                  onChange={(e) => setFiltroFecha(e.target.value)}
+                  size="small"
+                  fullWidth
+                  InputLabelProps={{ shrink: true }}
+                />
+              </Box>
+            </Collapse>
+          </Paper>
+
+          {eventosFiltrados.length === 0 ? (
+            <Paper variant="outlined" sx={{ p: 3, textAlign: "center", borderRadius: 2 }}>
+              <Typography>No hay eventos que coincidan con los filtros.</Typography>
+            </Paper>
+          ) : (
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, overflowX: "auto" }}>
+              <Table aria-label="Tabla de eventos">
+                <TableHead>
+                  <TableRow>
+                    <TableCell><strong>ID</strong></TableCell>
+                    <TableCell><strong>Evento</strong></TableCell>
+                    <TableCell align="center"><strong>Cotización</strong></TableCell>
+                    <TableCell align="center"><strong>Usuario ID</strong></TableCell>
+                    <TableCell align="center"><strong>Fecha</strong></TableCell>
+                    <TableCell align="center"><strong>Estado</strong></TableCell>
+                    {esAdmin && (
+                      <TableCell align="right"><strong>Acciones</strong></TableCell>
+                    )}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {eventosFiltrados.map((evento) => {
+                    const editandoEsteEvento = esAdmin && editandoId === evento.id;
+                    const estadoActual = obtenerEstadoEvento(evento);
+                    const usuarioIdActual = obtenerUsuarioIdEvento(evento);
+                    const fechaActual = obtenerFechaEvento(evento);
+
+                    return (
+                      <TableRow key={evento.id} hover>
+                        {editandoEsteEvento ? (
+                          <TableCell colSpan={esAdmin ? 7 : 6}>
+                            {renderFormulario("editar")}
+                          </TableCell>
+                        ) : (
+                          <>
+                            <TableCell>#{evento.id}</TableCell>
+                            <TableCell>{evento.nombre}</TableCell>
+                            <TableCell align="center">#{evento.cotizacionId}</TableCell>
+                            <TableCell align="center">
+                              {usuarioIdActual !== "" ? `#${usuarioIdActual}` : "—"}
+                            </TableCell>
+                            <TableCell align="center">{formatearFecha(fechaActual)}</TableCell>
+                            <TableCell align="center">
+                              <Chip
+                                label={estadoActual.replace("_", " ")}
+                                color={colorEstado(estadoActual)}
+                                size="small"
+                                sx={{ textTransform: "capitalize" }}
+                              />
+                            </TableCell>
+                            {esAdmin && (
+                              <TableCell align="right">
+                                <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => abrirEditar(evento)}
+                                  >
+                                    Editar
+                                  </Button>
+                                  <Button
+                                    size="small"
+                                    color="error"
+                                    variant="outlined"
+                                    onClick={() => handleEliminar(evento.id)}
+                                    disabled={eliminandoId === evento.id}
+                                  >
+                                    {eliminandoId === evento.id ? "Eliminando..." : "Eliminar"}
+                                  </Button>
+                                </Box>
+                              </TableCell>
+                            )}
+                          </>
+                        )}
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
         </Box>
       )}
     </Box>
