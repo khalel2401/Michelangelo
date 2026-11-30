@@ -136,6 +136,7 @@ async function main() {
                     aforo: parseInt(faker.number.bigInt({min: 100, max: 10000})),
                     direccion: faker.location.streetAddress(),
                     disponibilidad: true,
+                    imagen: faker.image.url(),
                 },
             })
         )
@@ -245,6 +246,7 @@ async function main() {
             aforo: 100,
             direccion: 'Avenida Ejemplo 123',
             disponibilidad: true,
+            imagen: faker.image.url(),
         },
     });
 

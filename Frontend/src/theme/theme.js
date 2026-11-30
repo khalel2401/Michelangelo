@@ -18,7 +18,7 @@ const theme = createTheme({
       palette: {
         ...brandPalette,
         primary: {
-          main: '#073c70',
+          main: '#5eaeff',
         },
         secondary: {
           main: '#a51010',
@@ -39,7 +39,7 @@ const theme = createTheme({
       palette: {
         ...brandPalette,
         primary: {
-          main: '#073c70',
+          main: '#63b1ff',
         },
         secondary: {
           main: '#a51010',

@@ -14,8 +14,10 @@ import {
 } from "../Schemas/personalSch.js";
 
 import { validateSchema } from "../Middlewares/validarM.js";
+import { verificarRol } from "../Middlewares/verificarRol.js";
 
 const router = Router();
+router.use("/personas", verificarRol("admin"));
 
 router.get("/personas", getPersonal);
 router.get("/personas/:id", getPersonalPorId);

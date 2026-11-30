@@ -13,6 +13,7 @@ export const ADMIN_ROUTES = [
 ];
 
 export const CLIENTE_ROUTES = [
+  '/locales',
   '/cotizaciones',
   '/mis-cotizaciones',
   '/eventos',
@@ -22,7 +23,12 @@ export const EXTERNO_RUTES = [
   '/locales',
   '/personal',
   '/eventos',
+  '/cotizaciones',
+  '/mis-cotizaciones',
+  '/aprobar-pagos',
   '/inventario',
+  '/vehiculos',
+  '/servicios',
 ];
 
 export const isValidRole = (role) => USER_ROLES.includes(role);
