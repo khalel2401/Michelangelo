@@ -184,6 +184,8 @@ model Personal {
   telefono       String?        @unique
   calificacion   Int?
   contrataciones Contratacion[]
+
+  @@map("Personal")
 }
 
 model Contratacion {
@@ -195,6 +197,8 @@ model Contratacion {
 
   personal Personal @relation(fields: [id_personal], references: [id])
   evento   Evento   @relation(fields: [id_evento], references: [id])
+
+  @@map("Contratacion")
 }
 
 model Valoracion {
