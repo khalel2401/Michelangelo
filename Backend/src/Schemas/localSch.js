@@ -8,6 +8,7 @@ export const localSchema = z.object({
 	aforo: z.number().int().min(0, 'Aforo no puede ser 0'),
 	direccion: z.string().min(5, 'Minimo de caracteres invalido').max(150),
 	disponibilidad: z.boolean(),
+	imagen: z.httpUrl().max(2048),
 });
 
 export const localUpdateSchema = localSchema.partial();

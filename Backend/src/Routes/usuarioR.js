@@ -8,6 +8,8 @@ import {
   eliminarUsuario, 
   getUsuarioPorCorreo
 } from "../Controllers/usuarioC.js";
+import { verificarAuth } from "../Middlewares/authM.js";
+import { verificarRol } from "../Middlewares/verificarRol.js";
 
 import { 
   usuarioSchema, 
@@ -23,7 +25,7 @@ router.get("/usuarios", getUsuarios);
 router.post("/usuarios", validateSchema(usuarioSchema), crearUsuario);
 router.get("/usuarios/:id", getUsuarioPorId);
 router.get("/usuarios/correo/:email", getUsuarioPorCorreo);
-router.put("/usuarios/:id", validateSchema(updateUsuarioSchema), actualizarUsuario);
-router.delete("/usuarios/:id", eliminarUsuario);
+router.put("/usuarios/:id", verificarAuth, validateSchema(updateUsuarioSchema), actualizarUsuario);
+router.delete("/usuarios/:id", verificarRol("admin"), eliminarUsuario);
 
 export default router;
