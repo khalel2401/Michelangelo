@@ -17,7 +17,7 @@ import { validateSchema } from "../Middlewares/validarM.js";
 import { verificarRol } from "../Middlewares/verificarRol.js";
 
 const router = Router();
-router.use(verificarRol("admin"));
+router.use("/personas", verificarRol("admin"));
 
 router.get("/personas", getPersonal);
 router.get("/personas/:id", getPersonalPorId);
