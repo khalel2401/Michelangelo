@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { API_URL } from '../api/config';
 import { guardarSesion } from '../Services/sesionS.js';
 import FormControl from "@mui/material/FormControl";
@@ -8,25 +8,42 @@ import InputAdornment from '@mui/material/InputAdornment';
 import IconButton from '@mui/material/IconButton';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import CloseIcon from '@mui/icons-material/Close';
 import Button from '@mui/material/Button';
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
 import Typography from "@mui/material/Typography";
 import Link from "@mui/material/Link";
 import { Link as RouterLink } from "react-router-dom"
 import { alpha } from "@mui/material/styles";
 import { isValidRole } from "../auth/roles.js";
+import Registro from "../components/register.jsx";
 
 export default function Login({ onLogin }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  const [mostrarRegistro, setMostrarRegistro] = useState(false);
+  const registroContentRef = useRef(null);
 
   const filledPasswordId = React.useId();
   const filledUserId = React.useId();
   const [showPassword, setShowPassword] = React.useState(false);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+
+  useEffect(() => {
+    if (!mostrarRegistro) return undefined;
+
+    const frameId = window.requestAnimationFrame(() => {
+      if (registroContentRef.current) registroContentRef.current.scrollTop = 0;
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [mostrarRegistro]);
 
   const handleClickShowPassword = () => setShowPassword((show) => !show);
   const handleMouseDownPassword = (event) => event.preventDefault();
@@ -197,8 +214,42 @@ export default function Login({ onLogin }) {
           >
             {cargando ? "Iniciando..." : "Iniciar sesión"}
           </Button>
+
+          <Button
+            type="button"
+            variant="outlined"
+            fullWidth
+            onClick={() => setMostrarRegistro(true)}
+          >
+            Crear cuenta
+          </Button>
         </CardContent>
       </Card>
+      <Dialog
+        open={mostrarRegistro}
+        onClose={() => setMostrarRegistro(false)}
+        fullWidth
+        maxWidth="sm"
+        aria-label="Formulario de registro"
+        sx={(theme) => ({
+          "& .MuiDialog-paper": {
+            borderRadius: 4,
+            border: `1px solid ${theme.palette.brand.crimson}`,
+            backgroundColor: "background.paper",
+            boxShadow: `0 0 0 1px ${alpha(theme.palette.brand.crimson, 0.12)}, 0 0 22px ${alpha(theme.palette.brand.crimson, 0.4)}`,
+          },
+        })}
+      >
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          Registro
+          <IconButton aria-label="Cerrar registro" onClick={() => setMostrarRegistro(false)}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent ref={registroContentRef} sx={{ pt: 0 }}>
+          <Registro onRegistered={() => setMostrarRegistro(false)} />
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }
