@@ -2,18 +2,57 @@ import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
+import Chip from "@mui/material/Chip";
+import Collapse from "@mui/material/Collapse";
+import IconButton from "@mui/material/IconButton";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
+import Table from "@mui/material/Table";
+import TableBody from "@mui/material/TableBody";
+import TableCell from "@mui/material/TableCell";
+import TableContainer from "@mui/material/TableContainer";
+import TableHead from "@mui/material/TableHead";
+import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
+import FilterListIcon from "@mui/icons-material/FilterList";
 import { getEventos, crearEvento, actualizarEvento, borrarEvento } from "../Services/eventoS.js";
 
 const formVacio = {
   nombre: "",
   cotizacionId: "",
-  estado: "preparacion",
+};
+
+const obtenerEstadoEvento = (evento) =>
+  String(evento?.estado || evento?.cotizacion?.estado || "pendiente").toLowerCase();
+
+const obtenerUsuarioIdEvento = (evento) =>
+  evento?.cotizacion?.usuarioId ?? evento?.usuarioId ?? "";
+
+const obtenerFechaEvento = (evento) =>
+  evento?.fecha ?? evento?.cotizacion?.fecha ?? "";
+
+const formatearFecha = (fecha) => {
+  if (!fecha) return "—";
+  const date = new Date(fecha);
+  return Number.isNaN(date.getTime())
+    ? String(fecha)
+    : new Intl.DateTimeFormat("es-CL", { timeZone: "UTC" }).format(date);
+};
+
+const etiquetaEstado = (estado) => ({
+  pendiente: "Pendiente",
+  pagada: "Pagada",
+  lista: "Aprobada",
+  rechazado: "Rechazada",
+}[estado] || estado.replace(/_/g, " "));
+
+const colorEstado = (estado) => {
+  if (["pagada", "lista", "aprobada", "finalizado"].includes(estado)) return "success";
+  if (["rechazado", "cancelado"].includes(estado)) return "error";
+  if (["pendiente", "preparacion", "en_proceso"].includes(estado)) return "warning";
+  return "default";
 };
 
 function obtenerRolUsuario() {
@@ -47,6 +86,10 @@ export function eventoManager() {
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState(null);
   const [eliminandoId, setEliminandoId] = useState(null);
+  const [mostrarFiltros, setMostrarFiltros] = useState(false);
+  const [busquedaUsuarioId, setBusquedaUsuarioId] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [filtroFecha, setFiltroFecha] = useState("");
 
   useEffect(() => {
     fetchEventos();
@@ -154,6 +197,19 @@ export function eventoManager() {
 
     setEliminandoId(null);
   };
+
+  const eventosFiltrados = eventos.filter((evento) => {
+    const busqueda = busquedaUsuarioId.trim();
+    const usuarioId = String(obtenerUsuarioIdEvento(evento));
+    const estado = obtenerEstadoEvento(evento);
+    const fecha = String(obtenerFechaEvento(evento) || "").slice(0, 10);
+
+    return (
+      (!busqueda || usuarioId.includes(busqueda)) &&
+      (filtroEstado === "todos" || estado === filtroEstado) &&
+      (!filtroFecha || fecha === filtroFecha)
+    );
+  });
 
   const renderFormulario = (esEdicion) => (
     <form onSubmit={handleSubmit} style={{ display: "grid", gap: 1.5 }}>
@@ -278,12 +334,10 @@ export function eventoManager() {
                   fullWidth
                 >
                   <MenuItem value="todos">Todos</MenuItem>
-                  <MenuItem value="preparacion">Preparación</MenuItem>
-                  <MenuItem value="en_proceso">En proceso</MenuItem>
-                  <MenuItem value="finalizado">Finalizado</MenuItem>
-                  <MenuItem value="cancelado">Cancelado</MenuItem>
                   <MenuItem value="pendiente">Pendiente</MenuItem>
-                  <MenuItem value="aprobada">Aprobada</MenuItem>
+                  <MenuItem value="pagada">Pagada</MenuItem>
+                  <MenuItem value="lista">Aprobada</MenuItem>
+                  <MenuItem value="rechazado">Rechazada</MenuItem>
                 </TextField>
                 <TextField
                   label="Fecha"
@@ -342,7 +396,7 @@ export function eventoManager() {
                             <TableCell align="center">{formatearFecha(fechaActual)}</TableCell>
                             <TableCell align="center">
                               <Chip
-                                label={estadoActual.replace("_", " ")}
+                                label={etiquetaEstado(estadoActual)}
                                 color={colorEstado(estadoActual)}
                                 size="small"
                                 sx={{ textTransform: "capitalize" }}

@@ -223,6 +223,7 @@ export function servicioManager() {
           Cancelar
         </Button>
       </Box>
+      </Box>
     </form>
   );
 
