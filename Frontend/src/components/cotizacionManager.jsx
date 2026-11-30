@@ -1,3 +1,4 @@
+//importaciones, nise pa que coloco esto si se nota altiro por es el import pero weno, toy sin ideas xd
 import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -27,6 +28,7 @@ import { getLocales } from "../Services/localS.js";
 import { getServicios } from "../Services/servicioS.js"; 
 import { getArticulos } from "../Services/inventarioS.js";
 
+// fotmato cotizaciones
 const formVacio = {
   fecha: "",
   cantidadPersonas: "",
@@ -177,7 +179,7 @@ export function cotizacionManager(){
 
       const cotizacionId = editandoId || res.data.id;
 
-      // Si estamos editando, limpiamos las relaciones anteriores en las tablas intermedias
+      // limpiamos las relaciones anteriores en las tablas intermedias
       if (editandoId) {
         const cotActual = cotizaciones.find(c => c.id === editandoId);
         
@@ -253,7 +255,7 @@ export function cotizacionManager(){
     return Number.isNaN(d.getTime()) ? fecha : new Intl.DateTimeFormat("es-CL", { timeZone: "UTC" }).format(d);
   };
 
-  // Lógica de Filtros
+  // Logica de Filtros
   const cotizacionesFiltradas = cotizaciones.filter((cot) => {
     const coincideId = busquedaId.trim() === "" || String(cot.id).includes(busquedaId.trim()) || String(cot.usuarioId || "").includes(busquedaId.trim());
     const coincideEstado = filtroEstado === "todos" || (cot.estado || "pendiente").toLowerCase() === filtroEstado.toLowerCase();
