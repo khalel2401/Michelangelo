@@ -163,7 +163,7 @@ export default function MiniDrawer({ role, onLogout }) {
   const navigationItems = [
     { text: 'Inicio', route: '/', icon: <HomeIcon /> },
     { text: 'Inicio de usuario', route: '/userHome', icon: <PersonIcon /> },
-    { text: 'Locales', route: '/locales', icon: <InboxIcon /> },
+    { text: 'Locales', route: '/locales', allowedRoles: ['admin', 'cliente'], icon: <InboxIcon /> },
     { text: 'Eventos', route: '/eventos', icon: <EventIcon /> },
     { text: 'Inventario', route: '/inventario', icon: <InventoryIcon /> },
     { text: 'Personal', route: '/personal', icon: <PersonIcon /> },
@@ -279,7 +279,9 @@ export default function MiniDrawer({ role, onLogout }) {
         
         <List sx={{ flexGrow: 1 }}>
           {navigationItems
-            .filter(({ route }) => isRouteAllowed(role, route))
+            .filter(({ route, allowedRoles }) => (
+              allowedRoles ? allowedRoles.includes(role) : isRouteAllowed(role, route)
+            ))
             .filter(({ route }) => route !== '/userHome' || role === 'admin')
             .map(({ text, route, icon }) => (
               <ListItem key={text} disablePadding sx={{ display: 'block' }}>

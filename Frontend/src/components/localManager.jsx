@@ -38,7 +38,8 @@ const botonConBrillo = (color = "primary") => (theme) => ({
   },
 });
 
-export function localManager(){
+export function LocalManager({ role }){
+  const esAdmin = role === "admin";
   const [locales, setLocales] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -483,21 +484,23 @@ export function localManager(){
                       <Typography variant="body2" color="text.secondary">
                         <strong>Dirección:</strong> {local.direccion}
                       </Typography>
-                      <Box sx={{ display: "flex", gap: 1, mt: 2, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
-                        <Button size="small" variant="outlined" onClick={() => abrirEditar(local)} sx={botonConBrillo()}>
-                          Editar
-                        </Button>
-                        <Button
-                          size="small"
-                          color="error"
-                          variant="outlined"
-                          onClick={() => handleEliminar(local.id)}
-                          disabled={eliminandoId === local.id}
-                          sx={botonConBrillo("error")}
-                        >
-                          {eliminandoId === local.id ? "Eliminando..." : "Eliminar"}
-                        </Button>
-                      </Box>
+                      {esAdmin && (
+                        <Box sx={{ display: "flex", gap: 1, mt: 2, pt: 1.5, borderTop: 1, borderColor: "divider" }}>
+                          <Button size="small" variant="outlined" onClick={() => abrirEditar(local)} sx={botonConBrillo()}>
+                            Editar
+                          </Button>
+                          <Button
+                            size="small"
+                            color="error"
+                            variant="outlined"
+                            onClick={() => handleEliminar(local.id)}
+                            disabled={eliminandoId === local.id}
+                            sx={botonConBrillo("error")}
+                          >
+                            {eliminandoId === local.id ? "Eliminando..." : "Eliminar"}
+                          </Button>
+                        </Box>
+                      )}
                     </>
                   )}
                 </CardContent>
@@ -509,7 +512,7 @@ export function localManager(){
         </>
       )}
 
-      {mostrarForm ? (
+      {esAdmin && (mostrarForm ? (
         <Paper variant="outlined" sx={{ maxWidth: 500, mx: "auto", p: 3, borderRadius: 3 }}>
           {renderFormulario(false)}
         </Paper>
@@ -519,7 +522,7 @@ export function localManager(){
             Agregar nuevo local
           </Button>
         </Box>
-      )}
+      ))}
     </Box>
   );
 }
