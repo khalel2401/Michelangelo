@@ -16,7 +16,6 @@ export const CLIENTE_ROUTES = [
   '/cotizaciones',
   '/mis-cotizaciones',
   '/eventos',
-  '/servicios',
 ];
 
 export const EXTERNO_RUTES = [
