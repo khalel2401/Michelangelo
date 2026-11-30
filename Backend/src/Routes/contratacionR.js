@@ -10,8 +10,10 @@ import {
   updateContratacionSchema,
 } from "../Schemas/contratacionSch.js";
 import { validateSchema } from "../Middlewares/validarM.js";
+import { verificarRol } from "../Middlewares/verificarRol.js";
 
 const router = Router();
+router.use(verificarRol("admin"));
 
 router.get("/contrataciones", getContratacion);
 router.post("/contrataciones", validateSchema(contratacionSchema), crearContratacion);
