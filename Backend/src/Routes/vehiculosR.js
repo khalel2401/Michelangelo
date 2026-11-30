@@ -14,15 +14,16 @@ import {
 } from "../Schemas/vehiculoSch.js";
 
 import { validateSchema } from "../Middlewares/validarM.js";
+import { verificarRol } from "../Middlewares/verificarRol.js";
 
 
 const router = Router();
 
 router.get("/vehiculos", getVehiculos);
-router.post("/vehiculos", validateSchema(vehiculoSchema), crearVehiculo);
+router.post("/vehiculos", verificarRol("admin"), validateSchema(vehiculoSchema), crearVehiculo);
 router.get("/vehiculos/:id", getVehiculoPorId);
-router.put("/vehiculos/:id", validateSchema(updateVehiculoSchema), actualizarVehiculo);
-router.delete("/vehiculos/:id", eliminarVehiculo);
+router.put("/vehiculos/:id", verificarRol("admin"), validateSchema(updateVehiculoSchema), actualizarVehiculo);
+router.delete("/vehiculos/:id", verificarRol("admin"), eliminarVehiculo);
 
 
 
