@@ -108,8 +108,8 @@ export default function App() {
           )}
         />
         <Route path="/locales" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
-            <Locales role={role} />
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+            <Locales />
           </ProtectedRoute>
         } />
         <Route path="/personal" element={
