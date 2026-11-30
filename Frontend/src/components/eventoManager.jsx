@@ -16,6 +16,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { getEventos, crearEvento, actualizarEvento, borrarEvento } from "../Services/eventoS.js";
 
@@ -25,6 +26,15 @@ const formVacio = {
   cotizacionId: "",
   estado: "preparacion",
 };
+
+const botonConBrillo = (color = "primary") => (theme) => ({
+  boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
+  transition: "box-shadow 180ms ease, transform 180ms ease",
+  "&:hover:not(.Mui-disabled)": {
+    boxShadow: `0 0 20px ${alpha(theme.palette[color].main, 0.55)}`,
+    transform: "translateY(-4px)",
+  },
+});
 
 const colorEstado = (estado) => {
   switch ((estado || "").toLowerCase()) {
@@ -256,8 +266,8 @@ export function eventoManager() {
       </Box>
 
       <Box sx={{ display: "flex", gap: 1, mt: 1 }}>
-        <Button type="submit" variant="contained" disabled={guardando}>
-          {guardando ? "Guardando..." : "GUARDAR"}
+        <Button type="submit" variant="contained" disabled={guardando} sx={botonConBrillo()}>
+          {guardando ? "Guardando..." : "Guardar"}
         </Button>
         <Button type="button" onClick={cancelarForm} disabled={guardando}>
           CANCELAR

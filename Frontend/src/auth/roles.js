@@ -6,15 +6,18 @@ export const ADMIN_ROUTES = [
   '/eventos',
   '/cotizaciones',
   '/mis-cotizaciones',
+  '/aprobar-pagos',
   '/inventario',
   '/vehiculos',
   '/servicios',
 ];
 
 export const CLIENTE_ROUTES = [
+  '/locales',
   '/cotizaciones',
   '/mis-cotizaciones',
   '/eventos',
+  '/servicios',
 ];
 
 export const EXTERNO_RUTES = [

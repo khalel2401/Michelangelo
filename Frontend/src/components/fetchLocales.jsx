@@ -45,7 +45,7 @@ export default function FetchLocales() {
   }, []);
 
   return (
-    <Box component="aside" aria-label="Locales" sx={{ width: { xs: '100%', md: 280 }, flexShrink: 0 }}>
+    <Box component="aside" aria-label="Locales" sx={{ width: '100%', minWidth: 0 }}>
       <Typography variant="h6" component="h2" gutterBottom>
         Locales
       </Typography>
@@ -54,38 +54,48 @@ export default function FetchLocales() {
       {!cargando && !error && locales.length === 0 && (
         <Typography>No hay locales disponibles.</Typography>
       )}
-      {!error && locales.map((local, index) => (
-        <Card
-          key={local.id}
-          variant="outlined"
-          sx={{
-            mb: 1.5,
-            animation: `localeFadeIn 450ms ease-out ${index * 90}ms both`,
-            '@keyframes localeFadeIn': {
-              from: { opacity: 0 },
-              to: { opacity: 1 },
-            },
-            '@media (prefers-reduced-motion: reduce)': {
-              animation: 'none',
-            },
-          }}
-        >
-          <CardContent>
-            <Typography variant="subtitle1" component="h3">
-              {local.nombre}
-            </Typography>
-            <Typography variant="subtitle2" component="div">
-              {local.direccion}
-            </Typography>
-            <Chip
-              label={local.disponibilidad ? 'Disponible' : 'No disponible'}
-              color={local.disponibilidad ? 'success' : 'error'}
+      {!error && (
+        <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 1, alignItems: 'stretch' }}>
+          {locales.map((local, index) => (
+            <Card
+              key={local.id}
               variant="outlined"
-              size="small"
-            />
-          </CardContent>
-        </Card>
-      ))}
+              sx={{
+                flex: '0 0 220px',
+                animation: `localeFadeIn 450ms ease-out ${index * 90}ms both`,
+                '@keyframes localeFadeIn': {
+                  from: { opacity: 0 },
+                  to: { opacity: 1 },
+                },
+                '@media (prefers-reduced-motion: reduce)': {
+                  animation: 'none',
+                },
+              }}
+            >
+              <Box
+                component="img"
+                src={local.imagen}
+                alt={`Imagen de ${local.nombre}`}
+                sx={{ display: 'block', width: '100%', height: 140, objectFit: 'cover' }}
+              />
+              <CardContent>
+                <Typography variant="subtitle1" component="h3">
+                  {local.nombre}
+                </Typography>
+                <Typography variant="subtitle2" component="div">
+                  {local.direccion}
+                </Typography>
+                <Chip
+                  label={local.disponibilidad ? 'Disponible' : 'No disponible'}
+                  color={local.disponibilidad ? 'success' : 'error'}
+                  variant="outlined"
+                  size="small"
+                />
+              </CardContent>
+            </Card>
+          ))}
+        </Box>
+      )}
     </Box>
   );
 }

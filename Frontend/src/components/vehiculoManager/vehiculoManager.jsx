@@ -4,30 +4,49 @@ import {
     crearVehiculo,
     actualizarVehiculo,
     borrarVehiculo
-} from "../Services/vehiculoS.js";
+} from "../../Services/vehiculoS.js";
+import { VehiculoSelector } from "./vehiculoSelector.jsx";
 import Typography from "@mui/material/Typography";
 import Alert from "@mui/material/Alert";
 import Table from "@mui/material/Table";
 import Paper from "@mui/material/Paper";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import TableCell from "@mui/material/TableCell";
 import TableBody from "@mui/material/TableBody";
-import Chip from "@mui/material/Chip";
 import TableContainer from "@mui/material/TableContainer";
+import TableCell from "@mui/material/TableCell";
+import TableHead from "@mui/material/TableHead";
+import TablePagination from "@mui/material/TablePagination";
+import TableRow from "@mui/material/TableRow";
+import TableSortLabel from "@mui/material/TableSortLabel";
+import Chip from "@mui/material/Chip";
 import Button from "@mui/material/Button";
 import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
 import { alpha } from "@mui/material/styles";
+import Switch from "@mui/material/Switch";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
+import { visuallyHidden } from "@mui/utils";
+
+
+const URL_IMAGEN_VEHICULO_DEFAULT = `${import.meta.env.BASE_URL}ErrorCat.png`;
 
 const vehiculoFormVacio ={
     marca: "", 
     modelo: "", 
     patente: "", 
-    disponible: true 
+    disponible: true,
+    precio: "0",
+    imagen: "",
 };
+
+const formatearPrecio = (precio) => new Intl.NumberFormat("es-CL", {
+    style: "currency",
+    currency: "CLP",
+}).format(precio);
 
 const botonConBrillo = (color = "primary") => (theme) => ({
     boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
@@ -38,8 +57,71 @@ const botonConBrillo = (color = "primary") => (theme) => ({
     },
 });
 
+function VehiculoImagenPreview({ imageUrl }) {
+    const [imagenActual, setImagenActual] = useState(imageUrl || URL_IMAGEN_VEHICULO_DEFAULT);
+
+    useEffect(() => {
+        setImagenActual(imageUrl || URL_IMAGEN_VEHICULO_DEFAULT);
+    }, [imageUrl]);
+
+    const manejarErrorImagen = () => {
+        if (URL_IMAGEN_VEHICULO_DEFAULT && imagenActual !== URL_IMAGEN_VEHICULO_DEFAULT) {
+            setImagenActual(URL_IMAGEN_VEHICULO_DEFAULT);
+        } else {
+            setImagenActual(null);
+        }
+    };
+
+    return (
+        <Tooltip
+            arrow
+            placement="left"
+            title={
+                <Box sx={{ p: 0.5 }}>
+                    {imagenActual ? (
+                        <Box
+                            component="img"
+                            src={imagenActual}
+                            alt="Vista previa del vehículo"
+                            onError={manejarErrorImagen}
+                            sx={{ display: "block", maxWidth: 280, maxHeight: 180, objectFit: "contain" }}
+                        />
+                    ) : (
+                        <Typography variant="body2">No hay una imagen disponible para este vehículo.</Typography>
+                    )}
+                </Box>
+            }
+        >
+            <IconButton size="small" aria-label="Mostrar imagen del vehículo">
+                <ImageOutlinedIcon />
+            </IconButton>
+        </Tooltip>
+    );
+}
+
+function descendingComparator(a, b, orderBy) {
+    const valueA = a[orderBy];
+    const valueB = b[orderBy];
+
+    if (typeof valueA === "string" && typeof valueB === "string") {
+        return valueB.localeCompare(valueA, undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    return valueB < valueA ? -1 : valueB > valueA ? 1 : 0;
+}
+
+function getComparator(order, orderBy) {
+    return order === "desc"
+        ? (a, b) => descendingComparator(a, b, orderBy)
+        : (a, b) => -descendingComparator(a, b, orderBy);
+}
+
 export function vehiculoManager() {
     const [vehiculos, setVehiculos] = useState([]);
+    const [seleccionVehiculoPrueba, setSeleccionVehiculoPrueba] = useState(null);
+    const [mostrarSelector, setMostrarSelector] = useState(false);
+    const [orden, setOrden] = useState("asc");
+    const [ordenPor, setOrdenPor] = useState("patente");
     const [cargando, setCargando] = useState(true);  
     const [error, setError] = useState(null);
       
@@ -49,6 +131,14 @@ export function vehiculoManager() {
     const [guardando, setGuardando] = useState(false);
     const [errorForm, setErrorForm] = useState(null);
     const [eliminandoId, setEliminandoId] = useState(null);
+    const vehiculosOrdenados = [...vehiculos].sort(getComparator(orden, ordenPor));
+
+    const handleSort = (propiedad) => {
+        const mismaColumna = ordenPor === propiedad;
+        setOrden(mismaColumna && orden === "asc" ? "desc" : "asc");
+        setOrdenPor(propiedad);
+    };
+
     console.log("Renderizando vehiculoManager, estado actual:", {
         vehiculos,
         cargando,
@@ -103,7 +193,9 @@ export function vehiculoManager() {
             marca: vehiculo.marca, 
             modelo: vehiculo.modelo, 
             patente: vehiculo.patente, 
-            disponible: vehiculo.disponible 
+            disponible: vehiculo.disponible,
+            precio: String(vehiculo.precio),
+            imagen: vehiculo.imagen,
         });
         setErrorForm(null);
     };
@@ -123,6 +215,8 @@ export function vehiculoManager() {
         const vehiculoData = {
             ...formData,
             disponible: formData.disponible === "true" || formData.disponible === true,
+            precio: Number(formData.precio),
+            imagen: formData.imagen.trim(),
         };
         
         try {
@@ -195,6 +289,26 @@ export function vehiculoManager() {
                 required
                 size="small"
             />
+            <TextField
+                label="Precio"
+                name="precio"
+                type="number"
+                inputProps={{ min: 0, step: 1 }}
+                value={formData.precio}
+                onChange={handleChange}
+                required
+                size="small"
+            />
+            <TextField
+                label="URL de imagen"
+                name="imagen"
+                type="url"
+                inputProps={{ maxLength: 2048 }}
+                value={formData.imagen}
+                onChange={handleChange}
+                required
+                size="small"
+            />
             <FormControlLabel
                 control={
                     <Checkbox
@@ -223,6 +337,29 @@ export function vehiculoManager() {
             <Typography variant="h4" component="h2" align="center" gutterBottom>
                 Vehículos Disponibles
             </Typography>
+            <Paper variant="outlined" sx={{ maxWidth: 800, mx: "auto", p: 2, mb: 3 }}>
+                <Typography variant="h6" component="h3" gutterBottom>
+                    Prueba del selector de vehículos
+                </Typography>
+                <TextField
+                    label="Selección devuelta"
+                    value={JSON.stringify(seleccionVehiculoPrueba)}
+                    slotProps={{ input: { readOnly: true } }}
+                    fullWidth
+                />
+                <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, mt: 1.5 }}>
+                    <Button
+                        variant="outlined"
+                        onClick={() => setSeleccionVehiculoPrueba(null)}
+                        disabled={seleccionVehiculoPrueba === null}
+                    >
+                        Clear
+                    </Button>
+                    <Button variant="contained" onClick={() => setMostrarSelector(true)}>
+                        Test
+                    </Button>
+                </Box>
+            </Paper>
             {error && <Alert severity="error" sx={{ maxWidth: 700, mx: "auto", mb: 2 }}>{error}</Alert>}
             {cargando && <Typography role="status" align="center">Cargando vehículos...</Typography>}
 
@@ -236,22 +373,43 @@ export function vehiculoManager() {
                         
                         <TableHead>
                             <TableRow>
-                                <TableCell>Vehiculo</TableCell>
-                                <TableCell>Marca</TableCell>
-                                <TableCell>Modelo</TableCell>
-                                <TableCell>Estado</TableCell>
+                                {[
+                                    { id: "patente", label: "Vehículo" },
+                                    { id: "imagen", label: "Imagen", sortable: false },
+                                    { id: "marca", label: "Marca" },
+                                    { id: "modelo", label: "Modelo" },
+                                    { id: "precio", label: "Precio" },
+                                    { id: "disponible", label: "Estado" },
+                                ].map((columna) => columna.sortable === false ? (
+                                    <TableCell key={columna.id} align="center">{columna.label}</TableCell>
+                                ) : (
+                                    <TableCell key={columna.id} sortDirection={ordenPor === columna.id ? orden : false}>
+                                        <TableSortLabel
+                                            active={ordenPor === columna.id}
+                                            direction={ordenPor === columna.id ? orden : "asc"}
+                                            onClick={() => handleSort(columna.id)}
+                                        >
+                                            {columna.label}
+                                            {ordenPor === columna.id && (
+                                                <Box component="span" sx={visuallyHidden}>
+                                                    {orden === "desc" ? "orden descendente" : "orden ascendente"}
+                                                </Box>
+                                            )}
+                                        </TableSortLabel>
+                                    </TableCell>
+                                ))}
                                 <TableCell align="right">Acciones</TableCell>
                             </TableRow>
                         </TableHead>
 
                         <TableBody>
-                            {vehiculos.map((vehiculo) => {
+                            {vehiculosOrdenados.map((vehiculo) => {
                                 const editandoVehiculo = editandoId === vehiculo.id;
 
                                 if(editandoVehiculo){
                                     return (
                                         <TableRow key={vehiculo.id}>
-                                            <TableCell colSpan={4}>
+                                            <TableCell colSpan={7}>
                                                 {renderformulario(true)}
                                             </TableCell>
                                         </TableRow>
@@ -260,8 +418,12 @@ export function vehiculoManager() {
                                 return (
                                     <TableRow key={vehiculo.id} hover>
                                         <TableCell>{vehiculo.patente}</TableCell>
+                                        <TableCell align="center">
+                                            <VehiculoImagenPreview imageUrl={vehiculo.imagen} />
+                                        </TableCell>
                                         <TableCell>{vehiculo.marca}</TableCell>
                                         <TableCell>{vehiculo.modelo}</TableCell>
+                                        <TableCell align="right">{formatearPrecio(vehiculo.precio)}</TableCell>
                                         <TableCell>
                                             <Chip
                                                 label={vehiculo.disponible ? "Disponible" : "No Disponible"}
@@ -309,6 +471,11 @@ export function vehiculoManager() {
                     </Button>
                 </Box>
             )}
+            <VehiculoSelector
+                open={mostrarSelector}
+                onClose={() => setMostrarSelector(false)}
+                onConfirm={setSeleccionVehiculoPrueba}
+            />
         </Box>
     );
 };

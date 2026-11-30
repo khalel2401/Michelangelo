@@ -10,7 +10,12 @@ import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
+import FormControl from "@mui/material/FormControl";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
+import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
 
@@ -45,6 +50,8 @@ function PaymentModal({
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [cards, setCards] = useState(tarjetas);
+  const [opcionPago, setOpcionPago] = useState("100");
+  const [montoPersonalizado, setMontoPersonalizado] = useState("");
 
   useEffect(() => {
     setCards(tarjetas);
@@ -62,11 +69,21 @@ function PaymentModal({
     setProcessing(false);
     setResult(null);
     setError("");
+    setOpcionPago("100");
+    setMontoPersonalizado("");
   }, [cotizacion?.id]);
 
   if (!cotizacion) return null;
 
-  const montoPago = cotizacion.abono ?? cotizacion.valorTotal ?? 0;
+  const valorTotal = Number(cotizacion.valorTotal) || 0;
+  const montoMaximo = Math.round(valorTotal);
+  const montoPago = opcionPago === "100"
+    ? montoMaximo
+    : opcionPago === "50"
+      ? Math.round(montoMaximo / 2)
+      : Number(montoPersonalizado);
+  const montoValido =
+    Number.isInteger(montoPago) && montoPago > 0 && montoPago <= montoMaximo;
 
   const handleSaveCard = async (cardData) => {
     try {
@@ -99,15 +116,18 @@ function PaymentModal({
       setError("Tu sesión expiró. Inicia sesión nuevamente.");
       return;
     }
+    if (!montoValido) {
+      setError(`Ingresa un monto entero entre $1 y $${montoMaximo.toLocaleString("es-CL")}.`);
+      return;
+    }
 
     setProcessing(true);
     setError("");
 
-    const montoEntero = Math.round(Number(montoPago));
     const response = await pagarCotizacion(
       cotizacion.id,
       selectedCard.id,
-      montoEntero
+      montoPago
     );
 
     setResult(response);
@@ -147,6 +167,49 @@ function PaymentModal({
               <Typography>
                 <strong>Valor total:</strong> ${Number(cotizacion.valorTotal).toLocaleString("es-CL")}
               </Typography>
+              <FormControl>
+                <Typography component="legend" fontWeight="bold">
+                  Acuerdo de pago
+                </Typography>
+                <RadioGroup
+                  value={opcionPago}
+                  onChange={(event) => {
+                    setOpcionPago(event.target.value);
+                    setError("");
+                  }}
+                >
+                  <FormControlLabel
+                    value="100"
+                    control={<Radio />}
+                    label={`Pagar el 100% ($${montoMaximo.toLocaleString("es-CL")})`}
+                  />
+                  <FormControlLabel
+                    value="50"
+                    control={<Radio />}
+                    label={`Pagar el 50% ($${Math.round(montoMaximo / 2).toLocaleString("es-CL")})`}
+                  />
+                  <FormControlLabel
+                    value="personalizado"
+                    control={<Radio />}
+                    label="Pagar una cantidad determinada"
+                  />
+                </RadioGroup>
+              </FormControl>
+              {opcionPago === "personalizado" && (
+                <TextField
+                  label="Cantidad acordada"
+                  type="number"
+                  value={montoPersonalizado}
+                  onChange={(event) => {
+                    setMontoPersonalizado(event.target.value);
+                    setError("");
+                  }}
+                  inputProps={{ min: 1, max: montoMaximo, step: 1 }}
+                  error={montoPersonalizado !== "" && !montoValido}
+                  helperText={`Ingresa un monto entero entre $1 y $${montoMaximo.toLocaleString("es-CL")}.`}
+                  fullWidth
+                />
+              )}
               <Typography variant="h6" color="SkyBlue">
                 <strong>Monto a pagar:</strong> ${Number(montoPago).toLocaleString("es-CL")}
               </Typography>
@@ -225,7 +288,7 @@ function PaymentModal({
           <Button
             variant="contained"
             onClick={handlePay}
-            disabled={!selectedCard || processing}
+            disabled={!selectedCard || processing || !montoValido}
             startIcon={processing ? <CircularProgress size={18} /> : null}
             sx={botonConBrillo()}
           >

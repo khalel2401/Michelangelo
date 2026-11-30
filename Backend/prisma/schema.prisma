@@ -36,6 +36,7 @@ model Local {
   aforo          Int
   direccion      String
   disponibilidad Boolean @default(true)
+  imagen         String  @db.VarChar(2048)
 
   cotizaciones Cotizacion[]
 
@@ -45,16 +46,19 @@ model Local {
 model Cotizacion {
   id               Int      @id @default(autoincrement())
   cantidadPersonas Int
-  fecha        DateTime
+  fecha            DateTime
   valorTotal       Float
   abono            Float
   estado           String   @default("pendiente")
+  observacion      String?  @db.Text
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   localId Int?
   local   Local? @relation(fields: [localId], references: [id])
 
+  vehiculoId Int?
+  vehiculo   Vehiculo? @relation(fields: [vehiculoId], references: [id], onDelete: SetNull)
 
   usuarioId Int?
   usuario   Usuario? @relation(fields: [usuarioId], references: [id])
@@ -151,8 +155,9 @@ model Articulo {
   id       Int     @id @default(autoincrement())
   nombre   String  @db.VarChar(100)
   cantidad Int
+  enUso    Int 
   precio   Float   @default(0)
-  enUso    Boolean @default(true)
+  imagen   String  @db.VarChar(2048)
 
   cotizacionesArticulos CotizacionArticulo[]
 
@@ -165,6 +170,10 @@ model Vehiculo {
   modelo     String  @db.VarChar(100)
   patente    String  @db.VarChar(100)
   disponible Boolean @default(true)
+  precio   Int  @default(0)
+  imagen   String  @db.VarChar(2048)
+
+  cotizaciones Cotizacion[]
 
   @@map("vehiculos")
 }
@@ -176,6 +185,8 @@ model Personal {
   telefono       String?        @unique
   calificacion   Int?
   contrataciones Contratacion[]
+
+  @@map("Personal")
 }
 
 model Contratacion {
@@ -187,6 +198,8 @@ model Contratacion {
 
   personal Personal @relation(fields: [id_personal], references: [id])
   evento   Evento   @relation(fields: [id_evento], references: [id])
+
+  @@map("Contratacion")
 }
 
 model Valoracion {

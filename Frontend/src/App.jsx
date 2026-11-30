@@ -20,6 +20,7 @@ import { getHomeRoute, isValidRole, USER_ROLES } from './auth/roles.js';
 import Servicios from './pages/Servicios.jsx';
 import Valoraciones from './pages/Valoraciones.jsx';
 import MisCotizaciones from './pages/MisCotizaciones.jsx';
+import AprobarPagos from './pages/AprobarPagos.jsx';
 import { haySesion, cerrarSesion } from './Services/sesionS.js';
 
 const routeFadeDuration = 180;
@@ -107,7 +108,7 @@ export default function App() {
           )}
         />
         <Route path="/locales" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Locales />
           </ProtectedRoute>
         } />
@@ -131,6 +132,11 @@ export default function App() {
             <MisCotizaciones />
           </ProtectedRoute>
         } />
+        <Route path="/aprobar-pagos" element={
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+            <AprobarPagos />
+          </ProtectedRoute>
+        } />
         <Route path="/inventario" element={
           <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
             <Inventario />
@@ -147,7 +153,7 @@ export default function App() {
           </ProtectedRoute>
         } />
         <Route path="/servicios" element={
-          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin']}>
+          <ProtectedRoute isLoggedIn={isLoggedIn} role={role} allowedRoles={['admin', 'cliente']}>
             <Servicios />
           </ProtectedRoute>
         } />
