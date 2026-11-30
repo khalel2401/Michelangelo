@@ -27,6 +27,14 @@ const formVacio = {
   estado: "preparacion",
 };
 
+function obtenerRolUsuario() {
+  const rawRol =
+    localStorage.getItem("rol") ||
+    localStorage.getItem("role") ||
+    "";
+  return String(rawRol).trim().toLowerCase();
+}
+
 const botonConBrillo = (color = "primary") => (theme) => ({
   boxShadow: `0 2px 8px ${alpha(theme.palette[color].main, 0.16)}`,
   transition: "box-shadow 180ms ease, transform 180ms ease",
@@ -60,6 +68,9 @@ const colorEstado = (estado) => {
 
 // componente principal
 export function eventoManager() {
+  const rolUsuario = obtenerRolUsuario();
+  const esAdmin = rolUsuario === "admin";
+
   const [eventos, setEventos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -110,6 +121,7 @@ export function eventoManager() {
   };
 
   const abrirCrear = () => {
+    if (!esAdmin) return;
     setEditandoId(null);
     setFormData(formVacio);
     setErrorForm(null);
@@ -117,6 +129,7 @@ export function eventoManager() {
   };
 
   const abrirEditar = (evento) => {
+    if (!esAdmin) return;
     setEditandoId(evento.id);
     setFormData({
       nombre: evento.nombre || "",
@@ -137,6 +150,8 @@ export function eventoManager() {
   // datos nuevo evento y guardado
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!esAdmin) return;
+
     setGuardando(true);
     setErrorForm(null);
 
@@ -172,6 +187,7 @@ export function eventoManager() {
   };
 
   const handleEliminar = async (id) => {
+    if (!esAdmin) return;
     const confirmar = window.confirm("¿Seguro que quieres eliminar este evento?");
     if (!confirmar) return;
 
@@ -294,10 +310,12 @@ export function eventoManager() {
             Eventos
           </Typography>
           <Typography color="text.secondary">
-            Administra los eventos y estados.
+            {esAdmin
+              ? "Administra los eventos y estados."
+              : "Consulta los eventos y sus estados."}
           </Typography>
         </Box>
-        {!mostrarForm && editandoId === null && (
+        {esAdmin && !mostrarForm && editandoId === null && (
           <Button variant="contained" onClick={abrirCrear}>
             Agregar Evento
           </Button>
@@ -306,7 +324,7 @@ export function eventoManager() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      {mostrarForm && (
+      {esAdmin && mostrarForm && (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2 }}>
           {renderFormulario("crear")}
         </Paper>
@@ -396,12 +414,14 @@ export function eventoManager() {
                     <TableCell align="center"><strong>Usuario ID</strong></TableCell>
                     <TableCell align="center"><strong>Fecha</strong></TableCell>
                     <TableCell align="center"><strong>Estado</strong></TableCell>
-                    <TableCell align="right"><strong>Acciones</strong></TableCell>
+                    {esAdmin && (
+                      <TableCell align="right"><strong>Acciones</strong></TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {eventosFiltrados.map((evento) => {
-                    const editandoEsteEvento = editandoId === evento.id;
+                    const editandoEsteEvento = esAdmin && editandoId === evento.id;
                     const estadoActual = obtenerEstadoEvento(evento);
                     const usuarioIdActual = obtenerUsuarioIdEvento(evento);
                     const fechaActual = obtenerFechaEvento(evento);
@@ -409,7 +429,7 @@ export function eventoManager() {
                     return (
                       <TableRow key={evento.id} hover>
                         {editandoEsteEvento ? (
-                          <TableCell colSpan={7}>
+                          <TableCell colSpan={esAdmin ? 7 : 6}>
                             {renderFormulario("editar")}
                           </TableCell>
                         ) : (
@@ -429,26 +449,28 @@ export function eventoManager() {
                                 sx={{ textTransform: "capitalize" }}
                               />
                             </TableCell>
-                            <TableCell align="right">
-                              <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-                                <Button
-                                  size="small"
-                                  variant="outlined"
-                                  onClick={() => abrirEditar(evento)}
-                                >
-                                  Editar
-                                </Button>
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  variant="outlined"
-                                  onClick={() => handleEliminar(evento.id)}
-                                  disabled={eliminandoId === evento.id}
-                                >
-                                  {eliminandoId === evento.id ? "Eliminando..." : "Eliminar"}
-                                </Button>
-                              </Box>
-                            </TableCell>
+                            {esAdmin && (
+                              <TableCell align="right">
+                                <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => abrirEditar(evento)}
+                                  >
+                                    Editar
+                                  </Button>
+                                  <Button
+                                    size="small"
+                                    color="error"
+                                    variant="outlined"
+                                    onClick={() => handleEliminar(evento.id)}
+                                    disabled={eliminandoId === evento.id}
+                                  >
+                                    {eliminandoId === evento.id ? "Eliminando..." : "Eliminar"}
+                                  </Button>
+                                </Box>
+                              </TableCell>
+                            )}
                           </>
                         )}
                       </TableRow>

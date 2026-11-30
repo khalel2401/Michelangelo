@@ -18,7 +18,12 @@ import TableRow from "@mui/material/TableRow";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import { getServicios, crearServicio, actualizarServicio, borrarServicio } from "../Services/servicioS.js";
+import {
+  getServicios,
+  crearServicio,
+  actualizarServicio,
+  borrarServicio,
+} from "../Services/servicioS.js";
 
 // formato formulario
 const formVacio = {
@@ -28,8 +33,19 @@ const formVacio = {
   activo: true,
 };
 
+function obtenerRolUsuario() {
+  const rawRol =
+    localStorage.getItem("rol") ||
+    localStorage.getItem("role") ||
+    "";
+  return String(rawRol).trim().toLowerCase();
+}
+
 // componente principal
 export function servicioManager() {
+  const rolUsuario = obtenerRolUsuario();
+  const esAdmin = rolUsuario === "admin";
+
   const [servicios, setServicios] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -78,6 +94,7 @@ export function servicioManager() {
   };
 
   const abrirCrear = () => {
+    if (!esAdmin) return;
     setEditandoId(null);
     setFormData(formVacio);
     setErrorForm(null);
@@ -85,6 +102,7 @@ export function servicioManager() {
   };
 
   const abrirEditar = (servicio) => {
+    if (!esAdmin) return;
     setEditandoId(servicio.id);
     setFormData({
       nombre: servicio.nombre,
@@ -106,6 +124,8 @@ export function servicioManager() {
   // datos nuevo servicio y guardado
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!esAdmin) return;
+
     setGuardando(true);
     setErrorForm(null);
 
@@ -137,6 +157,7 @@ export function servicioManager() {
   };
 
   const handleEliminar = async (id) => {
+    if (!esAdmin) return;
     const confirmar = window.confirm("¿Seguro que quieres eliminar este servicio?");
     if (!confirmar) return;
 
@@ -168,7 +189,13 @@ export function servicioManager() {
       </Typography>
       {errorForm && <Alert severity="error">{errorForm}</Alert>}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" }, gap: 2 }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+          gap: 2,
+        }}
+      >
         <TextField
           label="Nombre"
           name="nombre"
@@ -243,19 +270,25 @@ export function servicioManager() {
             Servicios
           </Typography>
           <Typography color="text.secondary">
-            Administra los servicios y busca por presupuesto máximo.
+            {esAdmin
+              ? "Administra los servicios y busca por presupuesto máximo."
+              : "Consulta los servicios disponibles y busca por presupuesto máximo."}
           </Typography>
         </Box>
-        {!mostrarForm && editandoId === null && (
+        {esAdmin && !mostrarForm && editandoId === null && (
           <Button variant="contained" onClick={abrirCrear}>
             Agregar Servicio
           </Button>
         )}
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
 
-      {mostrarForm && (
+      {esAdmin && mostrarForm && (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 3, borderRadius: 2 }}>
           {renderFormulario("crear")}
         </Paper>
@@ -267,108 +300,134 @@ export function servicioManager() {
         <Paper variant="outlined" sx={{ p: 4, textAlign: "center", borderRadius: 2 }}>
           <Typography>No existen servicios registrados todavía.</Typography>
         </Paper>
-      ) : !error && (
-        <Box sx={{ display: "grid", gap: 1.5 }}>
-          <Paper variant="outlined" sx={{ px: 1.5, py: 0.5, borderRadius: 2 }}>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <Typography variant="body2" color="text.secondary">
-                Filtro: {serviciosFiltrados.length} de {servicios.length} servicios
-              </Typography>
-              <IconButton
-                onClick={() => setMostrarFiltros((actual) => !actual)}
-                color={mostrarFiltros || presupuestoMax !== "" ? "primary" : "default"}
+      ) : (
+        !error && (
+          <Box sx={{ display: "grid", gap: 1.5 }}>
+            <Paper variant="outlined" sx={{ px: 1.5, py: 0.5, borderRadius: 2 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }}
               >
-                <FilterListIcon />
-              </IconButton>
-            </Box>
-            <Collapse in={mostrarFiltros}>
-              <Box sx={{ pb: 1.5, pt: 0.5, maxWidth: 360 }}>
-                <TextField
-                  label="Presupuesto máximo ($)"
-                  type="number"
-                  inputProps={{ min: 0, step: "any" }}
-                  value={presupuestoMax}
-                  onChange={(e) => setPresupuestoMax(e.target.value)}
-                  placeholder="Ej: 100000"
-                  size="small"
-                  fullWidth
-                />
+                <Typography variant="body2" color="text.secondary">
+                  Filtro: {serviciosFiltrados.length} de {servicios.length} servicios
+                </Typography>
+                <IconButton
+                  onClick={() => setMostrarFiltros((actual) => !actual)}
+                  color={mostrarFiltros || presupuestoMax !== "" ? "primary" : "default"}
+                >
+                  <FilterListIcon />
+                </IconButton>
               </Box>
-            </Collapse>
-          </Paper>
-
-          {serviciosFiltrados.length === 0 ? (
-            <Paper variant="outlined" sx={{ p: 3, textAlign: "center", borderRadius: 2 }}>
-              <Typography>No hay servicios dentro de ese presupuesto.</Typography>
+              <Collapse in={mostrarFiltros}>
+                <Box sx={{ pb: 1.5, pt: 0.5, maxWidth: 360 }}>
+                  <TextField
+                    label="Presupuesto máximo ($)"
+                    type="number"
+                    inputProps={{ min: 0, step: "any" }}
+                    value={presupuestoMax}
+                    onChange={(e) => setPresupuestoMax(e.target.value)}
+                    placeholder="Ej: 100000"
+                    size="small"
+                    fullWidth
+                  />
+                </Box>
+              </Collapse>
             </Paper>
-          ) : (
-            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, overflowX: "auto" }}>
-              <Table aria-label="Tabla de servicios">
-                <TableHead>
-                  <TableRow>
-                    <TableCell><strong>ID</strong></TableCell>
-                    <TableCell><strong>Servicio</strong></TableCell>
-                    <TableCell><strong>Descripción</strong></TableCell>
-                    <TableCell align="right"><strong>Precio</strong></TableCell>
-                    <TableCell align="center"><strong>Estado</strong></TableCell>
-                    <TableCell align="right"><strong>Acciones</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {serviciosFiltrados.map((servicio) => {
-                    const editandoEsteServicio = editandoId === servicio.id;
 
-                    return (
-                      <TableRow key={servicio.id} hover>
-                        {editandoEsteServicio ? (
-                          <TableCell colSpan={6}>
-                            {renderFormulario("editar")}
-                          </TableCell>
-                        ) : (
-                          <>
-                            <TableCell>#{servicio.id}</TableCell>
-                            <TableCell>{servicio.nombre}</TableCell>
-                            <TableCell>{servicio.descripcion || "Sin descripción"}</TableCell>
-                            <TableCell align="right">
-                              ${Number(servicio.precio).toLocaleString("es-CL")}
+            {serviciosFiltrados.length === 0 ? (
+              <Paper variant="outlined" sx={{ p: 3, textAlign: "center", borderRadius: 2 }}>
+                <Typography>No hay servicios dentro de ese presupuesto.</Typography>
+              </Paper>
+            ) : (
+              <TableContainer
+                component={Paper}
+                variant="outlined"
+                sx={{ borderRadius: 2, overflowX: "auto" }}
+              >
+                <Table aria-label="Tabla de servicios">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell><strong>ID</strong></TableCell>
+                      <TableCell><strong>Servicio</strong></TableCell>
+                      <TableCell><strong>Descripción</strong></TableCell>
+                      <TableCell align="right"><strong>Precio</strong></TableCell>
+                      <TableCell align="center"><strong>Estado</strong></TableCell>
+                      {esAdmin && (
+                        <TableCell align="right"><strong>Acciones</strong></TableCell>
+                      )}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {serviciosFiltrados.map((servicio) => {
+                      const editandoEsteServicio = esAdmin && editandoId === servicio.id;
+
+                      return (
+                        <TableRow key={servicio.id} hover>
+                          {editandoEsteServicio ? (
+                            <TableCell colSpan={esAdmin ? 6 : 5}>
+                              {renderFormulario("editar")}
                             </TableCell>
-                            <TableCell align="center">
-                              <Chip
-                                label={servicio.activo ? "Activo" : "Inactivo"}
-                                color={servicio.activo ? "success" : "default"}
-                                size="small"
-                              />
-                            </TableCell>
-                            <TableCell align="right">
-                              <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1 }}>
-                                <Button
+                          ) : (
+                            <>
+                              <TableCell>#{servicio.id}</TableCell>
+                              <TableCell>{servicio.nombre}</TableCell>
+                              <TableCell>
+                                {servicio.descripcion || "Sin descripción"}
+                              </TableCell>
+                              <TableCell align="right">
+                                ${Number(servicio.precio).toLocaleString("es-CL")}
+                              </TableCell>
+                              <TableCell align="center">
+                                <Chip
+                                  label={servicio.activo ? "Activo" : "Inactivo"}
+                                  color={servicio.activo ? "success" : "default"}
                                   size="small"
-                                  variant="outlined"
-                                  onClick={() => abrirEditar(servicio)}
-                                >
-                                  Editar
-                                </Button>
-                                <Button
-                                  size="small"
-                                  color="error"
-                                  variant="outlined"
-                                  onClick={() => handleEliminar(servicio.id)}
-                                  disabled={eliminandoId === servicio.id}
-                                >
-                                  {eliminandoId === servicio.id ? "Eliminando..." : "Eliminar"}
-                                </Button>
-                              </Box>
-                            </TableCell>
-                          </>
-                        )}
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </Box>
+                                />
+                              </TableCell>
+                              {esAdmin && (
+                                <TableCell align="right">
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      justifyContent: "flex-end",
+                                      gap: 1,
+                                    }}
+                                  >
+                                    <Button
+                                      size="small"
+                                      variant="outlined"
+                                      onClick={() => abrirEditar(servicio)}
+                                    >
+                                      Editar
+                                    </Button>
+                                    <Button
+                                      size="small"
+                                      color="error"
+                                      variant="outlined"
+                                      onClick={() => handleEliminar(servicio.id)}
+                                      disabled={eliminandoId === servicio.id}
+                                    >
+                                      {eliminandoId === servicio.id
+                                        ? "Eliminando..."
+                                        : "Eliminar"}
+                                    </Button>
+                                  </Box>
+                                </TableCell>
+                              )}
+                            </>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
+        )
       )}
     </Box>
   );
